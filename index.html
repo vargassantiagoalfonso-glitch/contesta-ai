@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Contesta AI · Recepcionista bilingüe 24/7 para contratistas</title>
+<meta name="claude:search" content="Premium landing page for Contesta AI, a bilingual English and Spanish AI phone receptionist for US home service contractors. Visitors see an animated call that switches languages, read outcomes, the founders offer of 30 free days then $197 a month, and request a trial. Dark ink and champagne gold with serif headlines and an ES/EN toggle.">
 <meta name="description" content="Recepcionista telefónica con IA que contesta cada llamada en inglés o en español, agenda la cita y te envía el resumen por texto. 30 días gratis, sin tarjeta.">
 <meta property="og:title" content="Contesta AI · Cada llamada contestada, en inglés o en español">
 <meta property="og:description" content="Recepcionista bilingüe con IA para contratistas en EE.UU. Contesta 24/7, agenda citas y te manda el resumen. 30 días gratis.">
@@ -367,15 +368,15 @@ footer .logo{color:#fff;margin:0}
   </div>
   <form id="f" class="reveal" novalidate>
     <div class="two">
-      <label><span data-t="f1">Tu nombre</span><input name="name" autocomplete="name" required></label>
-      <label><span data-t="f2">Negocio</span><input name="business" autocomplete="organization" required></label>
+      <label><span data-t="f1">Tu nombre</span><input id="fName" name="name" autocomplete="name" required></label>
+      <label><span data-t="f2">Negocio</span><input id="fBiz" name="business" autocomplete="organization" required></label>
     </div>
     <div class="two">
-      <label><span data-t="f3">Teléfono</span><input name="phone" type="tel" autocomplete="tel" required></label>
-      <label><span data-t="f4">Email</span><input name="email" type="email" autocomplete="email" required></label>
+      <label><span data-t="f3">Teléfono</span><input id="fPhone" name="phone" type="tel" autocomplete="tel" required></label>
+      <label><span data-t="f4">Email</span><input id="fEmail" name="email" type="email" autocomplete="email" required></label>
     </div>
     <label><span data-t="f5">Tipo de servicio</span>
-      <select name="trade"><option>Techos / Roofing</option><option>Plomería / Plumbing</option><option>HVAC</option><option>Electricidad / Electrical</option><option>Remodelación / Remodeling</option><option>Otro / Other</option></select>
+      <select id="fTrade" name="trade"><option>Techos / Roofing</option><option>Plomería / Plumbing</option><option>HVAC</option><option>Electricidad / Electrical</option><option>Remodelación / Remodeling</option><option>Otro / Other</option></select>
     </label>
     <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off" aria-hidden="true">
     <button class="btn dark-b" type="submit" data-t="send">Quiero mi prueba gratis</button>
@@ -508,5 +509,6 @@ document.getElementById('f').addEventListener('submit',async e=>{
   }catch(_){ok.textContent=t('okErr')}
 });
 </script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
