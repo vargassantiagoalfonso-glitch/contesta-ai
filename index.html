@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contesta AI · Recepcionista bilingüe 24/7 para contratistas</title>
+<meta name="description" content="Recepcionista telefónica con IA que contesta cada llamada en inglés o en español, agenda la cita y te envía el resumen por texto. 30 días gratis, sin tarjeta.">
+<meta property="og:title" content="Contesta AI · Cada llamada contestada, en inglés o en español">
+<meta property="og:description" content="Recepcionista bilingüe con IA para contratistas en EE.UU. Contesta 24/7, agenda citas y te manda el resumen. 30 días gratis.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0b0f1c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b0f1c'/%3E%3Ccircle cx='32' cy='32' r='14' fill='none' stroke='%23d4b07a' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23d4b07a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0b0f1c;--ink2:#121829;--ink3:#1b2338;--line-d:rgba(255,255,255,.09);
+  --ivory:#f7f3ec;--paper:#fbf9f5;--line:#e6dfd2;
+  --text:#14161d;--mute:#5d6170;--mute-d:#a3a8b8;
+  --gold:#d4b07a;--gold2:#a07c46;--green:#3fbf8a;
+  --r:22px;--serif:Fraunces,Georgia,serif;--sans:Inter,system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--paper);color:var(--text);font:16px/1.6 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3{font-family:var(--serif);font-weight:400;letter-spacing:-.02em;line-height:1.05;margin:0 0 .45em}
+h1{font-size:clamp(42px,6.2vw,84px);font-variation-settings:"opsz" 144}
+h2{font-size:clamp(34px,4.4vw,58px);font-variation-settings:"opsz" 120}
+h3{font-size:24px;font-variation-settings:"opsz" 40}
+em{font-style:italic;color:var(--gold)}
+p{margin:0 0 1em;max-width:60ch}
+a{color:inherit}
+.wrap{max-width:1200px;margin:0 auto;padding-inline:clamp(20px,5vw,48px)}
+.eyebrow{font:600 12px/1 var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--gold2);display:inline-flex;align-items:center;gap:10px;margin-bottom:22px}
+.eyebrow:before{content:"";width:28px;height:1px;background:currentColor}
+.dark{background:var(--ink);color:#f2f0ea}
+.dark .eyebrow{color:var(--gold)}
+.dark p{color:var(--mute-d)}
+section{padding-block:clamp(72px,10vw,140px)}
+.light em{color:var(--gold2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 26px;border-radius:999px;font:600 15px var(--sans);text-decoration:none;border:1px solid transparent;cursor:pointer;transition:transform .2s,background .2s,border-color .2s}
+.btn:hover{transform:translateY(-1px)}
+.btn.gold{background:var(--gold);color:var(--ink)}
+.btn.gold:hover{background:#e0c08f}
+.btn.ghost{border-color:rgba(255,255,255,.28);color:#fff}
+.btn.ghost:hover{border-color:#fff}
+.btn.dark-b{background:var(--ink);color:#fff}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+
+nav{position:fixed;inset:0 0 auto;z-index:20;transition:background .3s,border-color .3s;border-bottom:1px solid transparent}
+nav.solid{background:rgba(11,15,28,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-color:var(--line-d)}
+nav .wrap{display:flex;align-items:center;gap:28px;height:76px;color:#fff}
+.logo{display:flex;align-items:center;gap:10px;font:500 21px var(--serif);text-decoration:none;margin-right:auto;letter-spacing:-.01em}
+.logo svg{flex:none}
+nav .links{display:flex;gap:28px;font-size:14px}
+nav .links a{text-decoration:none;color:#c9ccd6;transition:color .2s}
+nav .links a:hover{color:#fff}
+.lang{display:flex;border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:3px}
+.lang button{background:none;border:0;color:#c9ccd6;font:600 12px var(--sans);letter-spacing:.08em;padding:7px 12px;border-radius:999px;cursor:pointer;min-height:32px}
+.lang button[aria-pressed=true]{background:#fff;color:var(--ink)}
+nav .btn{min-height:42px;padding:0 20px;font-size:14px}
+
+.hero{position:relative;padding-top:150px;padding-bottom:110px;overflow:hidden}
+.hero:before{content:"";position:absolute;inset:-20% -10% auto auto;width:900px;height:900px;background:radial-gradient(closest-side,rgba(212,176,122,.16),transparent 70%);pointer-events:none}
+.hero:after{content:"";position:absolute;inset:0;background-image:linear-gradient(var(--line-d) 1px,transparent 1px),linear-gradient(90deg,var(--line-d) 1px,transparent 1px);background-size:72px 72px;mask-image:radial-gradient(ellipse at 70% 30%,#000 0,transparent 65%);-webkit-mask-image:radial-gradient(ellipse at 70% 30%,#000 0,transparent 65%);opacity:.5;pointer-events:none}
+.hero .wrap{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(40px,6vw,90px);align-items:center}
+.hero h1{color:#fff}
+.hero .lead{font-size:clamp(17px,1.5vw,20px);color:#b7bccb;max-width:34em}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin:34px 0 22px}
+.assure{display:flex;gap:22px;flex-wrap:wrap;font-size:13.5px;color:#9aa0b2;list-style:none;padding:0;margin:0}
+.assure li{display:flex;align-items:center;gap:8px}
+.assure li:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--gold)}
+
+.call{background:linear-gradient(180deg,#151c30,#0f1424);border:1px solid var(--line-d);border-radius:28px;padding:22px;box-shadow:0 40px 80px -30px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06)}
+.call-top{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px;color:#9aa0b2;padding-bottom:16px;border-bottom:1px solid var(--line-d);margin-bottom:16px}
+.live{display:flex;align-items:center;gap:8px;color:#e8e9ee;font-weight:500}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(63,191,138,.6);animation:pulse 2s infinite;flex:none}
+@keyframes pulse{70%{box-shadow:0 0 0 8px rgba(63,191,138,0)}100%{box-shadow:0 0 0 0 rgba(63,191,138,0)}}
+.langpill{display:inline-flex;gap:4px;background:rgba(255,255,255,.06);border-radius:999px;padding:3px;font:600 11px var(--sans);letter-spacing:.08em}
+.langpill span{padding:4px 9px;border-radius:999px;color:#7d8396;transition:all .4s}
+.langpill span.on{background:var(--gold);color:var(--ink)}
+.bub{max-width:86%;padding:11px 14px;border-radius:16px;font-size:14px;line-height:1.45;margin-bottom:10px;opacity:0;transform:translateY(6px);animation:in .5s forwards}
+.bub small{display:block;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:3px;opacity:.6}
+.bub.c{background:rgba(255,255,255,.06);color:#e6e7ec;border-bottom-left-radius:5px}
+.bub.a{background:#f4efe6;color:var(--ink);margin-left:auto;border-bottom-right-radius:5px}
+.booked{display:flex;gap:14px;align-items:center;margin-top:14px;padding:14px;border-radius:16px;border:1px solid rgba(63,191,138,.35);background:rgba(63,191,138,.08);opacity:0;animation:in .5s forwards}
+.booked .ic{width:38px;height:38px;border-radius:12px;background:var(--green);display:grid;place-items:center;flex:none}
+.booked b{display:block;color:#fff;font-weight:600;font-size:14px}
+.booked span{font-size:12.5px;color:#9aa0b2}
+.d1{animation-delay:.4s}.d2{animation-delay:1.4s}.d3{animation-delay:2.6s}.d4{animation-delay:3.8s}.d5{animation-delay:5s}
+@keyframes in{to{opacity:1;transform:none}}
+.illus{font-size:12px;color:#6f758a;margin-top:14px;text-align:center}
+
+.outcomes{padding-block:0;background:var(--ink)}
+.outcomes .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line-d)}
+.oc{padding:34px 28px 40px;border-right:1px solid var(--line-d);color:#e9e7e1}
+.oc:last-child{border-right:0}
+.oc .num{font:400 13px var(--sans);letter-spacing:.14em;color:var(--gold);margin-bottom:18px}
+.oc h3{font-size:22px;color:#fff;margin-bottom:8px}
+.oc p{font-size:14.5px;color:var(--mute-d);margin:0}
+
+.problem .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(40px,7vw,110px);align-items:end}
+.problem .big{font:300 clamp(22px,2.2vw,28px)/1.45 var(--serif);color:var(--text);max-width:none}
+.problem p{color:var(--mute)}
+
+.bilingual{background:var(--ivory)}
+.bilingual .head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:end;margin-bottom:60px}
+.bilingual .head p{color:var(--mute);font-size:18px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:30px;display:flex;flex-direction:column;gap:16px;transition:transform .3s,box-shadow .3s}
+.card:hover{transform:translateY(-3px);box-shadow:0 24px 50px -30px rgba(20,22,29,.35)}
+.tagline{font:600 11px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--gold2)}
+.quote{font:italic 300 22px/1.35 var(--serif);color:var(--text);margin:0}
+.reply{font-size:14.5px;color:var(--mute);border-top:1px solid var(--line);padding-top:16px;margin:0}
+.reply b{color:var(--text);font-weight:600}
+.checks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px 40px;list-style:none;padding:0;margin:64px 0 0}
+.checks li{border-top:1px solid #d9d0bf;padding-top:18px}
+.checks b{display:block;font:500 19px var(--serif);margin-bottom:6px}
+.checks span{font-size:14.5px;color:var(--mute)}
+
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:56px;border-top:1px solid var(--line)}
+.step{padding:34px 34px 0 0}
+.step + .step{padding-left:34px;border-left:1px solid var(--line)}
+.step .n{font:300 64px/1 var(--serif);color:var(--gold2);margin-bottom:22px}
+.step p{color:var(--mute);font-size:15.5px}
+
+.demo .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(40px,6vw,90px);align-items:center}
+.phonebox{border:1px solid var(--line-d);border-radius:28px;padding:clamp(28px,4vw,48px);background:linear-gradient(160deg,#151c30,#0d1222);text-align:center}
+.phonebox .label{font:600 11px var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
+.phonebox .numero{display:block;font:300 clamp(34px,4vw,50px)/1.1 var(--serif);color:#fff;margin:18px 0 12px;text-decoration:none;letter-spacing:-.01em}
+.phonebox .numero.pending{color:#8a8fa2;font-style:italic}
+.phonebox p{margin:0 auto;font-size:14px}
+.try{list-style:none;padding:0;margin:28px 0 0;display:grid;gap:12px}
+.try li{display:flex;gap:14px;align-items:flex-start;color:#d9dae1;font-size:15.5px}
+.try li:before{content:"";flex:none;width:7px;height:7px;margin-top:9px;border-radius:50%;background:var(--gold)}
+
+.offer .wrap{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:clamp(40px,6vw,90px);align-items:center}
+.offer .intro p{color:var(--mute);font-size:18px}
+.plan{position:relative;background:var(--ink);color:#fff;border-radius:30px;padding:clamp(30px,4vw,50px);overflow:hidden;box-shadow:0 50px 90px -40px rgba(11,15,28,.55)}
+.plan:before{content:"";position:absolute;inset:auto -120px -160px auto;width:380px;height:380px;background:radial-gradient(closest-side,rgba(212,176,122,.25),transparent);pointer-events:none}
+.plan .badge{display:inline-block;border:1px solid rgba(212,176,122,.5);color:var(--gold);border-radius:999px;padding:7px 14px;font:600 11px var(--sans);letter-spacing:.16em;text-transform:uppercase}
+.plan .free{font:400 clamp(30px,3.2vw,40px)/1.1 var(--serif);margin:26px 0 6px}
+.plan .then{color:var(--mute-d);font-size:15px;margin:0}
+.plan .price{display:flex;align-items:baseline;gap:10px;margin:22px 0 4px}
+.plan .price b{font:300 clamp(64px,7vw,92px)/1 var(--serif);letter-spacing:-.03em;font-weight:300}
+.plan .price span{color:var(--mute-d)}
+.plan ul{list-style:none;padding:26px 0 0;margin:28px 0 32px;display:grid;gap:12px;border-top:1px solid var(--line-d)}
+.plan li{display:flex;gap:12px;font-size:15px;color:#dcdde3}
+.plan li svg{flex:none;margin-top:3px}
+.plan .fine{font-size:12.5px;color:#8a8fa2;margin:16px 0 0}
+
+.faq{background:var(--ivory)}
+.faq .wrap{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(40px,6vw,90px)}
+details{border-bottom:1px solid var(--line);padding:24px 0}
+details:first-child{border-top:1px solid var(--line)}
+summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:20px;font:400 21px/1.3 var(--serif)}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font:300 28px/1 var(--sans);color:var(--gold2);transition:transform .3s}
+details[open] summary:after{transform:rotate(45deg)}
+details p{margin:14px 0 0;color:var(--mute)}
+
+.join .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(40px,6vw,90px);align-items:start}
+form{background:#fff;color:var(--text);border-radius:28px;padding:clamp(26px,3.5vw,40px);display:grid;gap:16px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+label{display:grid;gap:7px;font-size:13px;font-weight:600;color:#3b3f4c}
+input,select{font:15px var(--sans);padding:13px 14px;border:1px solid #ddd6c8;border-radius:12px;min-height:50px;width:100%;background:var(--paper);color:var(--text)}
+input:focus,select:focus{outline:none;border-color:var(--gold2);box-shadow:0 0 0 3px rgba(212,176,122,.25)}
+form .btn{width:100%;margin-top:6px}
+.formnote{font-size:12.5px;color:var(--mute);margin:0 auto;text-align:center}
+.ok{display:none;border:1px solid var(--gold);background:#fbf5ea;border-radius:14px;padding:14px;font-size:14.5px}
+
+footer{background:var(--ink);color:#8d92a3;border-top:1px solid var(--line-d);padding:40px 0;font-size:13.5px}
+footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+footer .logo{color:#fff;margin:0}
+
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .8s ease,transform .8s ease}
+.reveal.on{opacity:1;transform:none}
+
+@media(max-width:960px){
+  nav .links{display:none}
+  .hero .wrap,.problem .wrap,.bilingual .head,.demo .wrap,.offer .wrap,.faq .wrap,.join .wrap{grid-template-columns:minmax(0,1fr)}
+  .outcomes .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .oc:nth-child(2){border-right:0}.oc:nth-child(-n+2){border-bottom:1px solid var(--line-d)}
+  .trio,.checks{grid-template-columns:minmax(0,1fr)}
+  .steps{grid-template-columns:minmax(0,1fr)}
+  .step,.step + .step{padding:30px 0;border-left:0;border-bottom:1px solid var(--line)}
+}
+@media(max-width:560px){
+  nav .wrap{gap:14px}
+  nav .btn{display:none}
+  .outcomes .grid{grid-template-columns:minmax(0,1fr)}
+  .oc{border-right:0!important;border-bottom:1px solid var(--line-d)}
+  .two{grid-template-columns:minmax(0,1fr)}
+  .hero{padding-top:120px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*:before,*:after{animation:none!important;transition:none!important}
+  .bub,.booked,.reveal{opacity:1;transform:none}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+
+<nav id="nav"><div class="wrap">
+  <a class="logo" href="#top" aria-label="Contesta AI">
+    <svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#161d31"/><circle cx="32" cy="32" r="14" fill="none" stroke="#d4b07a" stroke-width="4"/><circle cx="32" cy="32" r="4" fill="#d4b07a"/></svg>
+    Contesta AI
+  </a>
+  <div class="links">
+    <a href="#bilingue" data-t="n1">Bilingüe</a>
+    <a href="#como" data-t="n2">Cómo funciona</a>
+    <a href="#oferta" data-t="n3">Oferta</a>
+    <a href="#faq" data-t="n4">Preguntas</a>
+  </div>
+  <div class="lang" role="group" aria-label="Idioma / Language"><button type="button" data-lang="es" aria-pressed="true">ES</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div>
+  <a class="btn gold" href="#empezar" data-t="navcta">Prueba gratis</a>
+</div></nav>
+
+<header class="hero dark" id="top"><div class="wrap">
+  <div>
+    <div class="eyebrow" data-t="eye">Recepcionista con IA · Inglés y español · 24/7</div>
+    <h1 data-t="h1">Cada llamada, contestada. Cada cliente, atendido <em>en su idioma.</em></h1>
+    <p class="lead" data-t="lead">Contesta AI atiende las llamadas que tú no puedes tomar: reconoce si el cliente habla inglés o español desde la primera frase, toma sus datos, agenda la cita y te manda el resumen por texto. Sin menús. Sin buzón de voz.</p>
+    <div class="cta">
+      <a class="btn gold" href="#empezar" data-t="cta1">Empieza 30 días gratis</a>
+      <a class="btn ghost" href="#demo" data-t="cta2">Escúchala en acción</a>
+    </div>
+    <ul class="assure">
+      <li data-t="as1">Sin tarjeta</li>
+      <li data-t="as2">Sin contrato</li>
+      <li data-t="as3">Conservas tu número</li>
+    </ul>
+  </div>
+
+  <div role="img" aria-label="Ejemplo de llamada" data-t-aria="callaria">
+    <div class="call">
+      <div class="call-top">
+        <span class="live"><i></i><span data-t="live">Llamada en curso · 2:14 AM</span></span>
+        <span class="langpill" aria-hidden="true"><span id="pe" class="on">EN</span><span id="ps">ES</span></span>
+      </div>
+      <div class="bub c d1"><small data-t="caller">Cliente</small>Hi, my roof is leaking into the kitchen. Can someone come tomorrow?</div>
+      <div class="bub a d2"><small>Contesta AI</small>I'm sorry to hear that. I can book a visit at 8 AM. What's the address?</div>
+      <div class="bub c d3"><small data-t="caller2">Cliente</small>Mejor en español, es la casa de mi mamá. Es en 1420 Culebra Rd.</div>
+      <div class="bub a d4"><small>Contesta AI</small>Claro que sí. Le confirmo: mañana a las 8:00 AM en 1420 Culebra Rd. ¿A qué número le enviamos la confirmación?</div>
+      <div class="booked d5">
+        <div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0b0f1c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+        <div><b data-t="bk1">Cita agendada · Mañana 8:00 AM</b><span data-t="bk2">Gotera en cocina · Resumen enviado al dueño por SMS</span></div>
+      </div>
+    </div>
+    <div class="illus" data-t="illus">Conversación ilustrativa</div>
+  </div>
+</div></header>
+
+<section class="outcomes" aria-label="Resultados"><div class="wrap"><div class="grid">
+  <div class="oc"><div class="num">01</div><h3 data-t="o1">Llamadas contestadas</h3><p data-t="o1d">De día, de noche y en fin de semana. Mientras estás en obra o manejando.</p></div>
+  <div class="oc"><div class="num">02</div><h3 data-t="o2">Citas agendadas</h3><p data-t="o2d">Toma nombre, dirección y problema, y reserva la visita en tu horario.</p></div>
+  <div class="oc"><div class="num">03</div><h3 data-t="o3">Resumen al instante</h3><p data-t="o3d">Te llega un texto con lo importante, en el idioma que tú prefieras.</p></div>
+  <div class="oc"><div class="num">04</div><h3 data-t="o4">Urgencias primero</h3><p data-t="o4d">Fugas, sin luz, sin aire: te avisa de inmediato o te transfiere.</p></div>
+</div></div></section>
+
+<section class="problem light"><div class="wrap">
+  <div class="reveal">
+    <div class="eyebrow" data-t="pe">El problema</div>
+    <h2 data-t="ph">La llamada que no contestas <em>es un trabajo que no haces.</em></h2>
+  </div>
+  <div class="reveal">
+    <p class="big" data-t="pb">Muchos clientes no dejan mensaje. Cuelgan y llaman al siguiente contratista de la lista.</p>
+    <p data-t="pp">Y si quien llama habla español y nadie le entiende, la llamada se pierde aunque la contestes. Contesta AI cierra las dos brechas a la vez.</p>
+  </div>
+</div></section>
+
+<section class="bilingual light" id="bilingue"><div class="wrap">
+  <div class="head reveal">
+    <div>
+      <div class="eyebrow" data-t="be">Bilingüe de verdad</div>
+      <h2 data-t="bh">Habla como habla <em>tu cliente.</em></h2>
+    </div>
+    <p data-t="bp">No es un menú de "press 2 for Spanish". Contesta AI escucha las primeras palabras, responde en ese idioma y cambia en el momento si el cliente cambia, sin perder lo que ya te dijo.</p>
+  </div>
+  <div class="trio">
+    <div class="card reveal"><div class="tagline">English</div><p class="quote">"My AC stopped working and it's 98 degrees in here."</p><p class="reply" data-t="r1"><b>Responde en inglés,</b> detecta la urgencia y te avisa antes de agendar.</p></div>
+    <div class="card reveal"><div class="tagline">Español</div><p class="quote">"Buenas tardes, quería una cotización para cambiar el techo."</p><p class="reply" data-t="r2"><b>Responde en español,</b> toma los datos y agenda la visita para cotizar.</p></div>
+    <div class="card reveal"><div class="tagline">Spanglish</div><p class="quote">"Hola, tengo un leak en el bathroom, ¿pueden venir today?"</p><p class="reply" data-t="r3"><b>Entiende la mezcla</b> y sigue en el idioma que el cliente prefiera.</p></div>
+  </div>
+  <ul class="checks">
+    <li class="reveal"><b data-t="c1">Detecta el idioma al instante</b><span data-t="c1d">Desde la primera frase, sin preguntas ni opciones.</span></li>
+    <li class="reveal"><b data-t="c2">Cambia a mitad de llamada</b><span data-t="c2d">Si el cliente pasa del inglés al español, ella también.</span></li>
+    <li class="reveal"><b data-t="c3">Resumen en tu idioma</b><span data-t="c3d">Aunque el cliente haya hablado en otro, tú lo lees como prefieras.</span></li>
+  </ul>
+</div></section>
+
+<section class="light" id="como"><div class="wrap">
+  <div class="reveal">
+    <div class="eyebrow" data-t="he">Cómo funciona</div>
+    <h2 data-t="hh">Lista en 48 horas. <em>Tú no instalas nada.</em></h2>
+  </div>
+  <div class="steps">
+    <div class="step reveal"><div class="n">1</div><h3 data-t="s1">Nos cuentas tu negocio</h3><p data-t="s1d">Un formulario de 10 minutos: servicios, zonas, horarios y cómo quieres que se manejen las urgencias.</p></div>
+    <div class="step reveal"><div class="n">2</div><h3 data-t="s2">Activas el desvío</h3><p data-t="s2d">Las llamadas que no contestas pasan a tu recepcionista. Tu número sigue siendo el mismo.</p></div>
+    <div class="step reveal"><div class="n">3</div><h3 data-t="s3">Recibes citas, no buzones</h3><p data-t="s3d">Cada llamada termina en un texto para ti: quién llamó, qué necesita y cuándo lo vas a atender.</p></div>
+  </div>
+</div></section>
+
+<section class="demo dark" id="demo"><div class="wrap">
+  <div class="reveal">
+    <div class="eyebrow" data-t="de">Pruébala tú mismo</div>
+    <h2 data-t="dh">Llama y <em>juzga por tu cuenta.</em></h2>
+    <p data-t="dp">La mejor prueba es escucharla. Llama al número de demostración y hazte pasar por un cliente.</p>
+    <ul class="try">
+      <li data-t="t1">Empieza en inglés y cambia a español a mitad de la llamada.</li>
+      <li data-t="t2">Pide una cita para mañana y escucha cómo confirma los datos.</li>
+      <li data-t="t3">Dile que es una emergencia y mira cómo la prioriza.</li>
+    </ul>
+  </div>
+  <div class="phonebox reveal">
+    <div class="label" data-t="dl">Línea de demostración</div>
+    <a class="numero pending" id="demoNum" href="#empezar" data-t="dsoon">Muy pronto</a>
+    <p data-t="dnote">Estamos terminando las pruebas de calidad con distintos acentos. Déjanos tus datos y te avisamos en cuanto esté lista.</p>
+  </div>
+</div></section>
+
+<section class="offer light" id="oferta"><div class="wrap">
+  <div class="intro reveal">
+    <div class="eyebrow" data-t="fe">Programa Fundadores</div>
+    <h2 data-t="fh">Pruébala un mes. <em>Decide después.</em></h2>
+    <p data-t="fp">Buscamos a los primeros 5 negocios que quieran probar Contesta AI con llamadas reales. Sin tarjeta y sin compromiso: si no te convence, no pagas nada.</p>
+  </div>
+  <div class="plan reveal">
+    <span class="badge" data-t="badge">Solo 5 lugares</span>
+    <div class="free" data-t="free">30 días gratis</div>
+    <p class="then" data-t="then">Después, precio fijo de fundador:</p>
+    <div class="price"><b>$197</b><span data-t="mo">/ mes</span></div>
+    <ul>
+      <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d4b07a" stroke-width="2.4" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-t="l1">Hasta 400 minutos al mes</span></li>
+      <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d4b07a" stroke-width="2.4" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-t="l2">Inglés y español incluidos</span></li>
+      <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d4b07a" stroke-width="2.4" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-t="l3">Citas, resúmenes por SMS y grabaciones</span></li>
+      <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d4b07a" stroke-width="2.4" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-t="l4">Configuración incluida, sin costo</span></li>
+      <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d4b07a" stroke-width="2.4" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-t="l5">Mes a mes, cancelas cuando quieras</span></li>
+    </ul>
+    <a class="btn gold" style="width:100%" href="#empezar" data-t="cta1">Empieza 30 días gratis</a>
+    <p class="fine" data-t="fine">La prueba incluye 30 días o 150 minutos atendidos, lo que ocurra primero. Al terminar, tú decides si continúas.</p>
+  </div>
+</div></section>
+
+<section class="faq light" id="faq"><div class="wrap">
+  <div class="reveal">
+    <div class="eyebrow" data-t="qe">Preguntas</div>
+    <h2 data-t="qh">Lo que nos <em>suelen preguntar.</em></h2>
+  </div>
+  <div>
+    <details><summary data-t="q1">¿Suena como un robot?</summary><p data-t="a1">Usa voces naturales de última generación. Por eso preferimos que la llames tú mismo antes de decidir.</p></details>
+    <details><summary data-t="q2">¿Y si el cliente pregunta si es una persona?</summary><p data-t="a2">Le dice la verdad: que es un asistente con inteligencia artificial que trabaja para tu negocio. La honestidad genera confianza.</p></details>
+    <details><summary data-t="q3">¿Tengo que cambiar mi número?</summary><p data-t="a3">No. Solo activas el desvío de las llamadas que no contestas. Te guiamos paso a paso.</p></details>
+    <details><summary data-t="q4">¿Qué pasa con las emergencias?</summary><p data-t="a4">Tú defines las reglas: te avisa por texto al momento o te transfiere la llamada directamente.</p></details>
+    <details><summary data-t="q5">¿Hay contrato o permanencia?</summary><p data-t="a5">No. Pagas mes a mes y cancelas cuando quieras. La prueba de 30 días no pide tarjeta.</p></details>
+    <details><summary data-t="q6">¿Para qué tipo de negocios es?</summary><p data-t="a6">Para contratistas de servicios en EE.UU.: techos, plomería, HVAC, electricidad, remodelación y similares, sobre todo si atienden clientes en inglés y en español.</p></details>
+  </div>
+</div></section>
+
+<section class="join dark" id="empezar"><div class="wrap">
+  <div class="reveal">
+    <div class="eyebrow" data-t="je">Empieza hoy</div>
+    <h2 data-t="jh">Reserva tu lugar de <em>fundador.</em></h2>
+    <p data-t="jp">Déjanos tus datos y te contactamos para preparar tu recepcionista. En 48 horas puede estar contestando tus llamadas.</p>
+  </div>
+  <form id="f" class="reveal" novalidate>
+    <div class="two">
+      <label><span data-t="f1">Tu nombre</span><input name="name" autocomplete="name" required></label>
+      <label><span data-t="f2">Negocio</span><input name="business" autocomplete="organization" required></label>
+    </div>
+    <div class="two">
+      <label><span data-t="f3">Teléfono</span><input name="phone" type="tel" autocomplete="tel" required></label>
+      <label><span data-t="f4">Email</span><input name="email" type="email" autocomplete="email" required></label>
+    </div>
+    <label><span data-t="f5">Tipo de servicio</span>
+      <select name="trade"><option>Techos / Roofing</option><option>Plomería / Plumbing</option><option>HVAC</option><option>Electricidad / Electrical</option><option>Remodelación / Remodeling</option><option>Otro / Other</option></select>
+    </label>
+    <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <button class="btn dark-b" type="submit" data-t="send">Quiero mi prueba gratis</button>
+    <p class="formnote" data-t="fnote">Sin tarjeta. Respondemos en menos de 24 horas.</p>
+    <div class="ok" id="ok" role="status"></div>
+  </form>
+</div></section>
+
+<footer><div class="wrap">
+  <span class="logo">
+    <svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#161d31"/><circle cx="32" cy="32" r="14" fill="none" stroke="#d4b07a" stroke-width="4"/><circle cx="32" cy="32" r="4" fill="#d4b07a"/></svg>
+    Contesta AI
+  </span>
+  <span data-t="ft">Recepcionista bilingüe con IA para contratistas en EE.UU.</span>
+  <span>© 2026 Contesta AI</span>
+</div></footer>
+
+<script>
+/* ===== Configuración: rellenar cuando esté disponible ===== */
+const CONFIG = {
+  DEMO_NUMBER: "",    // ej. "+1 (210) 555-0100" cuando exista la línea de demo
+  FORM_ENDPOINT: ""   // ej. "https://formsubmit.co/ajax/EMAIL" para recibir solicitudes
+};
+
+const EN = {
+  n1:"Bilingual",n2:"How it works",n3:"Offer",n4:"FAQ",navcta:"Free trial",
+  eye:"AI receptionist · English &amp; Spanish · 24/7",
+  h1:"Every call, answered. Every customer, served <em>in their language.</em>",
+  lead:"Contesta AI picks up the calls you can't: it recognizes whether the caller speaks English or Spanish from the first sentence, takes their details, books the job and texts you the summary. No menus. No voicemail.",
+  cta1:"Start your 30-day free trial",cta2:"Hear it in action",
+  as1:"No credit card",as2:"No contract",as3:"Keep your number",
+  live:"Live call · 2:14 AM",caller:"Caller",caller2:"Caller",
+  bk1:"Job booked · Tomorrow 8:00 AM",bk2:"Kitchen leak · Summary texted to owner",illus:"Illustrative conversation",callaria:"Example call",
+  o1:"Calls answered",o1d:"Day, night and weekends. While you're on a job or driving.",
+  o2:"Jobs booked",o2d:"Takes name, address and problem, and books the visit on your schedule.",
+  o3:"Instant summary",o3d:"You get a text with what matters, in the language you prefer.",
+  o4:"Emergencies first",o4d:"Leaks, no power, no AC: it alerts you right away or transfers the call.",
+  pe:"The problem",ph:"The call you miss <em>is a job you don't get.</em>",
+  pb:"Many callers don't leave a message. They hang up and call the next contractor on the list.",
+  pp:"And if the caller speaks Spanish and nobody understands them, the call is lost even when you pick up. Contesta AI closes both gaps at once.",
+  be:"Truly bilingual",bh:"Speaks the way <em>your customer speaks.</em>",
+  bp:"No \"press 2 for Spanish\" menu. Contesta AI listens to the first words, answers in that language and switches on the spot if the caller does, without losing what they already said.",
+  r1:"<b>Answers in English,</b> spots the urgency and alerts you before booking.",
+  r2:"<b>Answers in Spanish,</b> takes the details and books an estimate visit.",
+  r3:"<b>Understands the mix</b> and continues in whichever language the caller prefers.",
+  c1:"Detects the language instantly",c1d:"From the first sentence, no questions or options.",
+  c2:"Switches mid-call",c2d:"If the caller goes from English to Spanish, so does she.",
+  c3:"Summary in your language",c3d:"Whatever language the caller used, you read it the way you prefer.",
+  he:"How it works",hh:"Live in 48 hours. <em>You install nothing.</em>",
+  s1:"Tell us about your business",s1d:"A 10-minute form: services, areas, hours and how you want emergencies handled.",
+  s2:"Turn on call forwarding",s2d:"Calls you don't answer go to your receptionist. Your number stays the same.",
+  s3:"Get jobs, not voicemails",s3d:"Every call ends in a text for you: who called, what they need and when you'll be there.",
+  de:"Try it yourself",dh:"Call and <em>judge for yourself.</em>",
+  dp:"The best test is hearing it. Call the demo line and pretend to be a customer.",
+  t1:"Start in English and switch to Spanish mid-call.",t2:"Ask for an appointment tomorrow and hear how it confirms the details.",t3:"Tell it it's an emergency and see how it prioritizes.",
+  dl:"Demo line",dsoon:"Coming soon",dnote:"We're finishing quality tests with different accents. Leave your details and we'll let you know as soon as it's live.",
+  fe:"Founders Program",fh:"Try it for a month. <em>Decide later.</em>",
+  fp:"We're looking for the first 5 businesses to try Contesta AI on real calls. No credit card, no commitment: if you're not convinced, you pay nothing.",
+  badge:"Only 5 spots",free:"30 days free",then:"Then, a locked founder price:",mo:"/ month",
+  l1:"Up to 400 minutes a month",l2:"English and Spanish included",l3:"Bookings, SMS summaries and recordings",l4:"Setup included, at no cost",l5:"Month to month, cancel anytime",
+  fine:"The trial includes 30 days or 150 answered minutes, whichever comes first. When it ends, you decide whether to continue.",
+  qe:"FAQ",qh:"What people <em>usually ask.</em>",
+  q1:"Does it sound like a robot?",a1:"It uses the latest natural voices. That's why we'd rather you call it yourself before deciding.",
+  q2:"What if a caller asks whether it's a person?",a2:"It tells the truth: it's an AI assistant working for your business. Honesty builds trust.",
+  q3:"Do I have to change my number?",a3:"No. You just forward the calls you don't answer. We'll walk you through it.",
+  q4:"What about emergencies?",a4:"You set the rules: it texts you right away or transfers the call directly.",
+  q5:"Is there a contract?",a5:"No. Month to month, cancel anytime. The 30-day trial needs no credit card.",
+  q6:"Who is it for?",a6:"Service contractors in the US: roofing, plumbing, HVAC, electrical, remodeling and similar, especially if they serve customers in English and Spanish.",
+  je:"Start today",jh:"Claim your <em>founder spot.</em>",
+  jp:"Leave your details and we'll reach out to set up your receptionist. It can be answering your calls within 48 hours.",
+  f1:"Your name",f2:"Business",f3:"Phone",f4:"Email",f5:"Type of service",send:"Get my free trial",fnote:"No credit card. We reply within 24 hours.",
+  ft:"Bilingual AI receptionist for US contractors",
+  okSent:"Thanks! We got your details and will contact you within 24 hours.",
+  okPending:"Thanks for your interest! Sign-ups open in the next few days. Please check back soon.",
+  okErr:"Something went wrong. Please try again in a moment.",
+  invalid:"Please fill in all fields."
+};
+const MSG_ES = {
+  okSent:"¡Gracias! Recibimos tus datos y te contactamos en menos de 24 horas.",
+  okPending:"¡Gracias por tu interés! Las inscripciones abren en los próximos días. Vuelve pronto.",
+  okErr:"Algo salió mal. Inténtalo de nuevo en un momento.",
+  invalid:"Por favor completa todos los campos."
+};
+
+const els=[...document.querySelectorAll('[data-t]')];
+const ES={};els.forEach(e=>ES[e.dataset.t]=e.innerHTML);
+let lang='es';
+const t=k=>(lang==='en'?EN[k]:(MSG_ES[k]||ES[k]))||'';
+
+function applyDemo(){
+  const a=document.getElementById('demoNum');
+  if(CONFIG.DEMO_NUMBER){a.textContent=CONFIG.DEMO_NUMBER;a.href='tel:'+CONFIG.DEMO_NUMBER.replace(/[^\d+]/g,'');a.classList.remove('pending')}
+}
+function setLang(l){
+  lang=l;
+  els.forEach(e=>{const v=l==='en'?EN[e.dataset.t]:ES[e.dataset.t];if(v!=null)e.innerHTML=v});
+  document.documentElement.lang=l;
+  document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===l));
+  document.querySelectorAll('[data-t-aria]').forEach(e=>e.setAttribute('aria-label',l==='en'?EN[e.dataset.tAria]:'Ejemplo de llamada'));
+  applyDemo();
+  try{localStorage.setItem('ca_lang',l)}catch(_){}
+}
+document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>setLang(b.dataset.lang)));
+
+/* idioma inicial: ?lang= → elección guardada → idioma del navegador */
+(()=>{let l=new URLSearchParams(location.search).get('lang');
+  if(!l){try{l=localStorage.getItem('ca_lang')}catch(_){}}
+  if(!l)l=(navigator.language||'es').toLowerCase().startsWith('es')?'es':'en';
+  setLang(l==='en'?'en':'es');})();
+
+setTimeout(()=>{document.getElementById('pe').classList.remove('on');document.getElementById('ps').classList.add('on')},2600);
+
+const nav=document.getElementById('nav');
+const onScroll=()=>nav.classList.toggle('solid',scrollY>30);onScroll();addEventListener('scroll',onScroll,{passive:true});
+
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('on');io.unobserve(e.target)}}),{threshold:.12});
+document.querySelectorAll('.reveal').forEach(e=>io.observe(e));
+
+document.getElementById('f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const f=e.target,ok=document.getElementById('ok');
+  ok.style.display='block';
+  if(f._honey.value)return;
+  if(![...f.querySelectorAll('[required]')].every(i=>i.value.trim())){ok.textContent=t('invalid');return}
+  if(!CONFIG.FORM_ENDPOINT){ok.textContent=t('okPending');return}
+  try{
+    const data=Object.fromEntries(new FormData(f));delete data._honey;data.lang=lang;data._subject='Nuevo lead Contesta AI: '+data.business;
+    const r=await fetch(CONFIG.FORM_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(data)});
+    if(!r.ok)throw 0;ok.textContent=t('okSent');f.reset();
+  }catch(_){ok.textContent=t('okErr')}
+});
+</script>
+</body>
+</html>
