@@ -1,0 +1,548 @@
+# -*- coding: utf-8 -*-
+"""Builds the static Contesta AI site into the repo root. Run: python3 src/build.py"""
+import json, os, shutil, html, datetime
+from content import INDUSTRIES, HOME_DEMO
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = os.path.join(ROOT, 'src')
+SITE = "https://vargassantiagoalfonso-glitch.github.io/contesta-ai"
+BASE = "/contesta-ai"
+TODAY = datetime.date.today().isoformat()
+EMAIL = "contestaia.oficial@gmail.com"
+E = html.escape
+IND = {i['key']: i for i in INDUSTRIES}
+
+def url(lang, slug=''):
+    p = ('/es' if lang == 'es' else '') + ('/' + slug if slug else '') + '/'
+    return p
+def abs_url(path): return SITE + path
+def rel(path): return BASE + path
+
+# ---------- icons ----------
+CHECK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff4f1f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+ARROW = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'
+PLAY = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>'
+PHONE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ff4f1f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>'
+OKIC = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+def ic(path): return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#121417" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + path + '</svg>'
+IC = {
+ 'lang': ic('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'),
+ 'switch': ic('<path d="M4 7h13l-3-3M20 17H7l3 3"/>'),
+ 'urgent': ic('<path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17.5v.01"/>'),
+ 'cal': ic('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
+ 'faq': ic('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'),
+ 'sms': ic('<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 18h4"/>'),
+}
+MARK = '<span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>'
+FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314171b'/%3E%3Cg fill='%23ff4f1f'%3E%3Crect x='14' y='26' width='6' height='12' rx='3'/%3E%3Crect x='24' y='18' width='6' height='28' rx='3'/%3E%3Crect x='34' y='22' width='6' height='20' rx='3'/%3E%3Crect x='44' y='28' width='6' height='8' rx='3'/%3E%3C/g%3E%3C/svg%3E"
+
+# ---------- shared copy ----------
+S = {
+'en': dict(
+  nav=[('how','How it works'),('industries','Industries'),('pricing','Pricing'),('faq','FAQ')],
+  cta='Start free trial', other='Español', langbar='¿Prefiere español?', langbar_link='Ver en español',
+  skip='Skip to content', menu='Menu',
+  demo_line='Simulated call with a fictional business. Real calls use your business name, services and hours.',
+  demo_sub='Contesta AI · answering', lang_label='Language',
+  footer_tag='Bilingual AI receptionist for home-service businesses in the U.S.',
+  f_product='Product', f_ind='Industries', f_co='Company', privacy='Privacy', contact='Contact',
+  rights='Contesta AI. Fictional business names appear in demos only.',
+),
+'es': dict(
+  nav=[('how','Cómo funciona'),('industries','Industrias'),('pricing','Precio'),('faq','Preguntas')],
+  cta='Prueba gratis', other='English', langbar='Prefer English?', langbar_link='View in English',
+  skip='Ir al contenido', menu='Menú',
+  demo_line='Llamada simulada con un negocio ficticio. Las llamadas reales usan el nombre, servicios y horario de tu negocio.',
+  demo_sub='Contesta AI · contestando', lang_label='Idioma',
+  footer_tag='Recepcionista con IA bilingüe para negocios de servicios en EE. UU.',
+  f_product='Producto', f_ind='Industrias', f_co='Empresa', privacy='Privacidad', contact='Contacto',
+  rights='Contesta AI. Los nombres de negocios en las demos son ficticios.',
+)}
+
+PRICE = {
+'en': dict(kicker='Pricing', h2=['Simple pricing.','Free to start.'],
+  lead='One plan, no setup fee and no contract. Try it on your real calls before you pay anything.',
+  ribbon='Founders pricing · first 5 businesses', free='30 days or 150 minutes free', then='Then, only if you decide to stay:',
+  per='/ month', items=['400 minutes of calls included every month','English and Spanish included, no add-ons','Set up for you with your services, area and hours','Month to month. Cancel anytime','Extra minutes $0.30, with alerts at 75% and 90%'],
+  btn='Start my free trial', fine='No credit card for the trial. Nothing is charged unless you choose to continue.',
+  trial_h='How the free trial works', trial=[('1','Tell us about your business','Fill out the form. We set up your receptionist with your services, service area, hours and what counts as urgent.'),('2','Use it on real calls','Forward your calls and let it work for 30 days or 150 minutes, whichever comes first.'),('3','You decide','Stay at $197 a month or walk away. There was never a card on file, so nothing is charged.')],
+  terms_h='Minutes and billing, in plain words',
+  terms=['Minutes are counted by actual call time.','We alert you by email or text at 75% and again at 90% of your monthly minutes.','Each extra minute costs $0.30 and shows up itemized on your next invoice. No other fees.','No surprise charges: you are warned twice before an extra minute is billed, and nothing at all is billed during the free trial.']),
+'es': dict(kicker='Precio', h2=['Precio claro.','Empiezas gratis.'],
+  lead='Un solo plan, sin costo de instalación y sin contrato. Pruébalo con tus llamadas reales antes de pagar nada.',
+  ribbon='Precio de fundador · primeros 5 negocios', free='30 días o 150 minutos gratis', then='Después, solo si decides quedarte:',
+  per='/ mes', items=['400 minutos de llamadas incluidos cada mes','Inglés y español incluidos, sin cargos extra','Lo dejamos configurado con tus servicios, zona y horario','Mes a mes. Cancelas cuando quieras','Minuto extra a $0.30, con avisos al 75 % y al 90 %'],
+  btn='Empezar mi prueba gratis', fine='Sin tarjeta para la prueba. No se cobra nada a menos que decidas continuar.',
+  trial_h='Cómo funciona la prueba gratis', trial=[('1','Cuéntanos de tu negocio','Llena el formulario. Configuramos tu recepcionista con tus servicios, zona de trabajo, horario y qué cuenta como urgente.'),('2','Úsalo con llamadas reales','Desvía tus llamadas y déjalo trabajar 30 días o 150 minutos, lo que llegue primero.'),('3','Tú decides','Te quedas por $197 al mes o lo dejas. Nunca hubo una tarjeta registrada, así que no se cobra nada.')],
+  terms_h='Minutos y cobros, en palabras simples',
+  terms=['Los minutos se cuentan por el tiempo real de llamada.','Te avisamos por email o mensaje al llegar al 75 % y otra vez al 90 % de tus minutos del mes.','Cada minuto extra cuesta $0.30 y aparece detallado en tu siguiente factura. Sin otros cargos.','Sin cargos sorpresa: recibes dos avisos antes de que se cobre un minuto extra, y durante la prueba gratis no se cobra absolutamente nada.']),
+}
+
+GEN_FAQ = {
+'en': [
+ ("Is it a real person?","No. It's an AI receptionist, and if a caller asks, it says so. It never pretends to be a person."),
+ ("How does it know which language to use?","It listens to the caller's first words and answers in that language. No menus and no \"press 2 for Spanish\". If the caller switches, it switches too and keeps everything already said."),
+ ("Does it understand Spanglish and different accents?","Yes. It handles callers who mix English and Spanish, and we test it with Mexican, Puerto Rican and Dominican Spanish."),
+ ("Do I need a new phone number?","No. You keep your number and forward calls to your Contesta line, either all calls or only the ones you can't answer."),
+ ("Can it book jobs directly on my calendar?","Not yet. Today it takes the appointment request with the day and morning or afternoon, and your office confirms the exact time."),
+ ("Can it transfer urgent calls to my cell?","Not yet. Today it marks urgent calls as priority so you know which ones to return first."),
+ ("Does it give prices?","No. It never quotes prices. It collects the details you need to quote the job yourself."),
+ ("What happens after 400 minutes?","Extra minutes are $0.30 each. We alert you at 75% and 90% of your minutes so there are no surprises."),
+ ("Is it only for roofers, plumbers and HVAC?","Those are our focus, along with Hispanic-owned contractors. It also works for electricians, cleaning companies, auto shops and other local service businesses."),
+],
+'es': [
+ ("¿Es una persona real?","No. Es una recepcionista con inteligencia artificial y, si el cliente pregunta, lo dice. Nunca finge ser una persona."),
+ ("¿Cómo sabe en qué idioma contestar?","Escucha las primeras palabras del cliente y responde en ese idioma. Sin menús ni \"marque 2 para español\". Si el cliente cambia de idioma, cambia también y conserva todo lo que ya se dijo."),
+ ("¿Entiende Spanglish y distintos acentos?","Sí. Atiende a clientes que mezclan inglés y español, y lo probamos con español de México, Puerto Rico y República Dominicana."),
+ ("¿Necesito un número nuevo?","No. Conservas tu número y desvías las llamadas a tu línea de Contesta: todas, o solo las que no alcanzas a contestar."),
+ ("¿Puede agendar trabajos directo en mi calendario?","Todavía no. Hoy toma la solicitud de cita con el día y si es en la mañana o en la tarde, y tu oficina confirma la hora exacta."),
+ ("¿Puede pasarme las llamadas urgentes a mi celular?","Todavía no. Hoy marca las llamadas urgentes como prioridad para que sepas cuáles devolver primero."),
+ ("¿Da precios?","No. Nunca da precios. Junta los datos que necesitas para cotizar tú el trabajo."),
+ ("¿Qué pasa después de los 400 minutos?","Cada minuto extra cuesta $0.30. Te avisamos al 75 % y al 90 % de tus minutos para que no haya sorpresas."),
+ ("¿Es solo para techos, plomería y aire acondicionado?","Esos son nuestro enfoque, junto con los contratistas hispanos. También funciona para electricistas, empresas de limpieza, talleres mecánicos y otros negocios de servicios."),
+]}
+
+FORM = {
+'en': dict(kicker='Free trial', h2='Get your receptionist set up.', lead='Tell us a bit about your business. We reply within one business day to set up your 30-day trial.',
+  points=['No credit card, no contract','We do the setup for you','English or Spanish, whichever you prefer'],
+  name='Your name', biz='Business name', phone='Phone', email='Email', trade='Trade', state='State', pref='Preferred language', msg='Anything we should know? (optional)',
+  trades=['Roofing','Plumbing','HVAC','Remodeling, painting, drywall or concrete','Electrical','Cleaning','Auto repair','Other'],
+  langs=['English','Spanish'], send='Request my free trial', note='We only use your details to contact you about Contesta AI.', choose='Choose one'),
+'es': dict(kicker='Prueba gratis', h2='Deja lista tu recepcionista.', lead='Cuéntanos un poco de tu negocio. Te respondemos en menos de un día hábil para activar tu prueba de 30 días.',
+  points=['Sin tarjeta y sin contrato','Nosotros hacemos la configuración','En español o en inglés, como prefieras'],
+  name='Tu nombre', biz='Nombre del negocio', phone='Teléfono', email='Email', trade='Tipo de negocio', state='Estado', pref='Idioma preferido', msg='¿Algo que debamos saber? (opcional)',
+  trades=['Techos','Plomería','Aire acondicionado (HVAC)','Remodelación, pintura, drywall o concreto','Electricidad','Limpieza','Taller mecánico','Otro'],
+  langs=['Español','Inglés'], send='Quiero mi prueba gratis', note='Solo usamos tus datos para contactarte sobre Contesta AI.', choose='Elige una opción'),
+}
+
+HOME = {
+'en': dict(
+  title='Contesta AI | Bilingual AI Receptionist for Home-Service Businesses',
+  desc='An AI receptionist that answers every call 24/7 in English or Spanish, switches language mid-call and captures the job details. For roofers, plumbers, HVAC and contractors. 30 days free.',
+  kicker='Bilingual AI receptionist for home services', h1=['Every call answered.','In English or Spanish.'],
+  lead="Contesta AI picks up 24/7, detects the caller's language from the first words and switches mid-call if they do. You get the job details, not a voicemail.",
+  cta2='Watch a sample call', assure=['No credit card','No contract','Set up for you'],
+  strip=['Answers 24/7','English · Español · Spanglish','Takes several calls at once','Never quotes prices','Says it\'s an AI if asked'],
+  how_k='How it works', how_h=['Live in days.','No tech work on your side.'], how_lead='We handle the setup. You keep your number and your routine.',
+  steps=[('We set it up','We write your receptionist\'s script with your services, service area, hours and what counts as an emergency.','Day 1'),('Forward your calls','Send all calls, or only the ones you miss, to your Contesta line. Your customers dial the same number as always.','Day 2'),('Get the job details','Each call is saved with the caller\'s name, number, address, the reason for the call and how urgent it is.','Every call')],
+  feat_k='What it does today', feat_h=['Built for bilingual calls.','Nothing we can\'t deliver.'], feat_lead='These are the things it does on live calls today. Anything still in progress is marked.',
+  feats=[('lang','Detects the language by itself','English or Spanish from the caller\'s first words. No menus.',''),('switch','Switches mid-call','Understands Spanglish and keeps every detail when the caller changes language.',''),('urgent','Knows what can\'t wait','Asks the right questions and marks leaks, floods, no-cool and no-heat calls as urgent.',''),('cal','Takes appointment requests','Day plus morning or afternoon. Your office confirms the exact time.',''),('faq','Answers the basics','Hours, service area and services. It never quotes prices.',''),('sms','Text summary after each call','A short summary of each call, sent to your phone.','Coming soon')],
+  ind_k='Industries', ind_h=['Made for the trades','that miss calls on the job.'], ind_lead='We start where a missed call costs the most. It works for any local service business.',
+  also='Also for', more='See how it works',
+  cmp_k='Compare', cmp_h=['Contesta AI vs.','the usual options.'],
+  cmp_cols=['','Contesta AI','In-house receptionist','Human answering service','Voicemail'],
+  cmp_rows=[('Monthly cost','$197 with 400 minutes','About $3,170 full-time (U.S. median wage)','Often $300+ for about 30 calls','$0'),('Hours','24/7','Business hours','24/7','24/7'),('Spanish','Included, automatic','Only if you hire bilingual','Often an extra charge','Caller decides'),('Several calls at once','Yes','No','Yes','No'),('Captures job details','Yes, every call','Yes','Yes','Only if the caller leaves them'),('Contract','Month to month','Employment','Varies','None')],
+  cmp_src='Sources: U.S. Bureau of Labor Statistics, receptionist median pay of $18.27/hour (May 2025), times 173 hours. Smith.ai published human receptionist plans (from about $300/month for 30 calls; Spanish line extra). Prices change; check each provider.',
+  roi_k='Estimate', roi_h=['What are missed calls','costing you?'], roi_lead='Move the sliders with your own numbers. This is a simple estimate from your inputs, not a promise of results.',
+  roi_miss='Calls you miss per week', roi_rate='Missed calls that would become a job', roi_val='Average job value',
+  roi_out='Possible revenue per month from calls you\'re missing today', roi_jobs='jobs per month',
+  faq_k='FAQ', faq_h=['Straight', 'answers.'], faq_lead='Still have a question? Send it with the form and we\'ll answer within one business day.',
+),
+'es': dict(
+  title='Contesta AI | Recepcionista con IA bilingüe para negocios de servicios',
+  desc='Una recepcionista con IA que contesta cada llamada 24/7 en inglés o en español, cambia de idioma a mitad de llamada y toma los datos del trabajo. Para techadores, plomeros, HVAC y contratistas. 30 días gratis.',
+  kicker='Recepcionista con IA bilingüe para servicios del hogar', h1=['Cada llamada contestada.','En inglés o en español.'],
+  lead='Contesta AI atiende 24/7, detecta el idioma del cliente desde las primeras palabras y cambia a mitad de llamada si el cliente cambia. Tú recibes los datos del trabajo, no un buzón de voz.',
+  cta2='Ver una llamada de ejemplo', assure=['Sin tarjeta','Sin contrato','Te lo dejamos listo'],
+  strip=['Contesta 24/7','English · Español · Spanglish','Atiende varias llamadas a la vez','Nunca da precios','Dice que es IA si le preguntan'],
+  how_k='Cómo funciona', how_h=['Funcionando en días.','Sin trabajo técnico de tu parte.'], how_lead='Nosotros hacemos la configuración. Tú conservas tu número y tu rutina.',
+  steps=[('Lo configuramos','Escribimos el guion de tu recepcionista con tus servicios, zona de trabajo, horario y qué cuenta como emergencia.','Día 1'),('Desvías tus llamadas','Mandas todas las llamadas, o solo las que no contestas, a tu línea de Contesta. Tus clientes marcan el mismo número de siempre.','Día 2'),('Recibes los datos del trabajo','Cada llamada queda guardada con el nombre, teléfono y dirección del cliente, el motivo de la llamada y qué tan urgente es.','Cada llamada')],
+  feat_k='Lo que hace hoy', feat_h=['Hecha para llamadas bilingües.','Nada que no podamos cumplir.'], feat_lead='Esto es lo que hace hoy en llamadas reales. Lo que todavía estamos terminando está marcado.',
+  feats=[('lang','Detecta el idioma sola','Inglés o español desde las primeras palabras del cliente. Sin menús.',''),('switch','Cambia a mitad de llamada','Entiende Spanglish y conserva cada dato cuando el cliente cambia de idioma.',''),('urgent','Sabe qué no puede esperar','Hace las preguntas correctas y marca como urgentes goteras, inundaciones y equipos sin aire o sin calefacción.',''),('cal','Toma solicitudes de cita','Día y si es en la mañana o en la tarde. Tu oficina confirma la hora exacta.',''),('faq','Responde lo básico','Horario, zona de servicio y servicios. Nunca da precios.',''),('sms','Resumen por mensaje después de cada llamada','Un resumen corto de cada llamada, directo a tu teléfono.','Muy pronto')],
+  ind_k='Industrias', ind_h=['Hecha para oficios','que pierden llamadas en plena obra.'], ind_lead='Empezamos donde una llamada perdida cuesta más. Funciona para cualquier negocio de servicios.',
+  also='También para', more='Ver cómo funciona',
+  cmp_k='Compara', cmp_h=['Contesta AI frente a','las opciones de siempre.'],
+  cmp_cols=['','Contesta AI','Recepcionista en planta','Servicio de contestador humano','Buzón de voz'],
+  cmp_rows=[('Costo mensual','$197 con 400 minutos','Unos $3,170 a tiempo completo (salario medio en EE. UU.)','Con frecuencia $300+ por unas 30 llamadas','$0'),('Horario','24/7','Horario de oficina','24/7','24/7'),('Español','Incluido, automático','Solo si contratas a alguien bilingüe','Muchas veces con cargo extra','El cliente decide'),('Varias llamadas a la vez','Sí','No','Sí','No'),('Toma los datos del trabajo','Sí, en cada llamada','Sí','Sí','Solo si el cliente los deja'),('Contrato','Mes a mes','Laboral','Varía','Ninguno')],
+  cmp_src='Fuentes: Oficina de Estadísticas Laborales de EE. UU. (BLS), salario medio de recepcionistas de $18.27/hora (mayo de 2025), por 173 horas. Planes publicados de recepcionistas humanos de Smith.ai (desde unos $300/mes por 30 llamadas; línea en español con cargo extra). Los precios cambian; consulta a cada proveedor.',
+  roi_k='Calcula', roi_h=['¿Cuánto te cuestan','las llamadas perdidas?'], roi_lead='Mueve los controles con tus propios números. Es un cálculo simple con tus datos, no una promesa de resultados.',
+  roi_miss='Llamadas que pierdes por semana', roi_rate='Llamadas perdidas que serían un trabajo', roi_val='Valor promedio de un trabajo',
+  roi_out='Ingresos posibles al mes de llamadas que hoy pierdes', roi_jobs='trabajos al mes',
+  faq_k='Preguntas', faq_h=['Respuestas', 'directas.'], faq_lead='¿Te queda una duda? Envíala con el formulario y te respondemos en menos de un día hábil.',
+)}
+
+PAGE_IND = {
+'en': dict(home='Home', kick='For {n}', calls_k='The calls it handles', calls_h='It knows what matters in your calls.', intake_h='What it writes down on every call',
+  sample_k='Sample call', sample_h='Read a full call.', sample_note='Fictional business. The office confirms appointment times by text.', price_h='One plan for every trade.', price_link='See pricing details',
+  others='Other industries', faq_h='Questions from {n}'),
+'es': dict(home='Inicio', kick='Para {n}', calls_k='Las llamadas que atiende', calls_h='Sabe qué importa en tus llamadas.', intake_h='Lo que anota en cada llamada',
+  sample_k='Llamada de ejemplo', sample_h='Lee una llamada completa.', sample_note='Negocio ficticio. La oficina confirma la hora de las citas por mensaje.', price_h='Un solo plan para todos los oficios.', price_link='Ver detalles del precio',
+  others='Otras industrias', faq_h='Preguntas de {n}'),
+}
+KICK_NAME = {'en':{'roofing':'roofers','plumbing':'plumbers','hvac':'HVAC companies','contractors':'Hispanic-owned contractors','electrical':'electricians','cleaning':'cleaning companies','auto-repair':'auto repair shops'},
+             'es':{'roofing':'techadores','plumbing':'plomeros','hvac':'empresas de aire acondicionado','contractors':'contratistas hispanos','electrical':'electricistas','cleaning':'empresas de limpieza','auto-repair':'talleres mecánicos'}}
+
+# ---------- building blocks ----------
+def head(lang, title, desc, path, alt_path, ld, og_type='website'):
+    other = 'es' if lang == 'en' else 'en'
+    en_p, es_p = (path, alt_path) if lang == 'en' else (alt_path, path)
+    lds = ''.join('<script type="application/ld+json">' + json.dumps(x, ensure_ascii=False) + '</script>\n' for x in ld)
+    return f'''<!doctype html>
+<html lang="{lang}" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{E(title)}</title>
+<meta name="description" content="{E(desc)}">
+<link rel="canonical" href="{abs_url(path)}">
+<link rel="alternate" hreflang="en" href="{abs_url(en_p)}">
+<link rel="alternate" hreflang="es" href="{abs_url(es_p)}">
+<link rel="alternate" hreflang="x-default" href="{abs_url(en_p)}">
+<meta name="theme-color" content="#14171b">
+<meta property="og:type" content="{og_type}">
+<meta property="og:site_name" content="Contesta AI">
+<meta property="og:title" content="{E(title)}">
+<meta property="og:description" content="{E(desc)}">
+<meta property="og:url" content="{abs_url(path)}">
+<meta property="og:image" content="{SITE}/assets/og-{lang}.png">
+<meta property="og:locale" content="{'es_US' if lang=='es' else 'en_US'}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="{FAVICON}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{BASE}/assets/site.css?v={TODAY}">
+{lds}</head>
+<body>
+'''
+
+def nav(lang, alt_path, home_prefix):
+    s = S[lang]
+    links = ''.join(f'<a href="{home_prefix}#{a}">{E(t)}</a>' for a, t in s['nav'])
+    return f'''<a class="skip" href="#main">{s['skip']}</a>
+<div class="langbar" id="langbar">{s['langbar']} <a href="{rel(alt_path)}" hreflang="{'es' if lang=='en' else 'en'}">{s['langbar_link']}</a><button type="button" aria-label="Close">×</button></div>
+<nav class="top" aria-label="Main">
+ <div class="wrap">
+  <a class="brand" href="{rel(url(lang))}">{MARK}Contesta AI</a>
+  <div class="links">{links}</div>
+  <a class="langlink" href="{rel(alt_path)}" hreflang="{'es' if lang=='en' else 'en'}">{s['other']}</a>
+  <a class="btn sig" href="{home_prefix}#join">{s['cta']}</a>
+  <button class="menu" id="menu" type="button" aria-expanded="false" aria-label="{s['menu']}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#121417" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+ </div>
+ <div class="panel">{links}<a href="{rel(alt_path)}">{s['other']}</a><a class="btn sig" href="{home_prefix}#join">{s['cta']}</a></div>
+</nav>
+'''
+
+def device(lang, calls):
+    s = S[lang]
+    data = json.dumps(calls, ensure_ascii=False).replace('</', '<\\/')
+    return f'''<div class="stage fade" id="demo">
+ <div class="notif" id="notif" role="status"><span class="ic">{OKIC}</span><div><b id="nT"></b><span id="nD"></span></div></div>
+ <div class="device">
+  <div class="dhead"><span class="avatar">{PHONE}</span><div class="dmeta"><b id="biz"></b><span>{s['demo_sub']}</span></div><span class="timer"><i></i><span id="clock">0:00</span></span></div>
+  <div class="wave" id="wave"><div class="wtop"><span>{s['lang_label']}<span class="chip" id="chip">EN</span></span><span class="who" id="who"></span></div><div class="bars" id="bars"></div></div>
+  <div class="log" id="log" aria-live="polite"></div>
+  <div class="tabs" id="tabs" role="tablist"></div>
+ </div>
+ <p class="illus">{s['demo_line']}</p>
+ <script type="application/json" id="calls">{data}</script>
+</div>'''
+
+def call_obj(lang, d, tab=None):
+    return {'tab': tab or d['tab'][lang], 'biz': d['biz'], 'done': d['done'][lang], 'm': d['m']}
+
+def faq_block(lang, items, kicker, h2, lead):
+    det = ''.join(f'<details><summary>{E(q)}<i></i></summary><p>{E(a)}</p></details>' for q, a in items)
+    return f'''<section class="stone" id="faq"><div class="wrap faq-grid">
+ <div class="rv"><div class="kicker">{E(kicker)}</div><h2>{h2}</h2><p class="lead">{E(lead)}</p></div>
+ <div class="rv d1">{det}</div>
+</div></section>
+'''
+
+def form_block(lang):
+    f = FORM[lang]
+    pts = ''.join(f'<li>{CHECK}<span>{E(p)}</span></li>' for p in f['points'])
+    trades = ''.join(f'<option>{E(t)}</option>' for t in f['trades'])
+    langs = ''.join(f'<option>{E(t)}</option>' for t in f['langs'])
+    return f'''<section class="dark join" id="join"><div class="wrap">
+ <div class="rv"><div class="kicker">{f['kicker']}</div><h2>{f['h2']}</h2><p class="lead">{f['lead']}</p><ul class="checks">{pts}</ul></div>
+ <form id="lead" class="rv d1" novalidate>
+  <div class="two"><label>{f['name']} *<input name="name" id="f-name" autocomplete="name" required></label><label>{f['biz']} *<input name="business" id="f-biz" autocomplete="organization" required></label></div>
+  <div class="two"><label>{f['phone']} *<input name="phone" id="f-phone" type="tel" autocomplete="tel" required></label><label>{f['email']}<input name="email" id="f-email" type="email" autocomplete="email"></label></div>
+  <div class="two"><label>{f['trade']}<select name="trade" id="f-trade"><option value="">{f['choose']}</option>{trades}</select></label><label>{f['state']}<input name="state" id="f-state" autocomplete="address-level1" placeholder="TX"></label></div>
+  <label>{f['pref']}<select name="language" id="f-lang">{langs}</select></label>
+  <label>{f['msg']}<textarea name="message" id="f-msg"></textarea></label>
+  <input type="text" name="_honey" tabindex="-1" autocomplete="off" style="display:none" aria-hidden="true">
+  <button class="btn sig" type="submit">{f['send']} {ARROW}</button>
+  <div class="ok" id="ok" role="status"></div>
+  <p class="formnote">{f['note']} <a href="{rel(url(lang, 'privacy' if lang=='en' else 'privacidad'))}">{S[lang]['privacy']}</a></p>
+ </form>
+</div></section>
+'''
+
+def pricing_block(lang, home_prefix=''):
+    p = PRICE[lang]
+    items = ''.join(f'<li>{CHECK}<span>{E(i)}</span></li>' for i in p['items'])
+    trial = ''.join(f'<div><span>{n}</span><span><b>{E(t)}</b><p>{E(d)}</p></span></div>' for n, t, d in p['trial'])
+    terms = ''.join(f'<li>{CHECK}<span>{E(t)}</span></li>' for t in p['terms'])
+    return f'''<section id="pricing"><div class="wrap">
+ <div class="head2 rv"><div><div class="kicker">{p['kicker']}</div><h2>{p['h2'][0]}<br><span style="color:#9a9fa7">{p['h2'][1]}</span></h2></div><p class="lead">{p['lead']}</p></div>
+ <div class="price-grid">
+  <div class="plan rv">
+   <span class="ribbon"><i></i>{p['ribbon']}</span>
+   <p class="free">{p['free']}</p>
+   <p class="then">{p['then']}</p>
+   <div class="amount"><b>$197</b><span>{p['per']}</span></div>
+   <ul>{items}</ul>
+   <a class="btn sig" href="{home_prefix}#join">{p['btn']} {ARROW}</a>
+   <p class="fine">{p['fine']}</p>
+  </div>
+  <div class="rv d1">
+   <h3>{p['trial_h']}</h3>
+   <div class="trial">{trial}</div>
+   <h3 style="margin-top:34px">{p['terms_h']}</h3>
+   <ul class="checks terms">{terms}</ul>
+  </div>
+ </div>
+</div></section>
+'''
+
+def footer(lang):
+    s = S[lang]
+    pre = rel(url(lang))
+    prod = ''.join(f'<li><a href="{pre}#{a}">{E(t)}</a></li>' for a, t in s['nav'])
+    inds = ''.join(f'<li><a href="{rel(url(lang, i["slug"][lang]))}">{E(i["name"][lang])}</a></li>' for i in INDUSTRIES)
+    alt = url('es' if lang == 'en' else 'en')
+    return f'''<footer><div class="wrap">
+ <div class="cols">
+  <div><a class="brand" href="{pre}">{MARK}Contesta AI</a><p>{s['footer_tag']}</p></div>
+  <div><b>{s['f_product']}</b><ul>{prod}</ul></div>
+  <div><b>{s['f_ind']}</b><ul>{inds}</ul></div>
+  <div><b>{s['f_co']}</b><ul><li><a href="mailto:{EMAIL}">{s['contact']}</a></li><li><a href="{rel(url(lang, 'privacy' if lang=='en' else 'privacidad'))}">{s['privacy']}</a></li><li><a href="{rel(alt)}">{s['other']}</a></li></ul></div>
+ </div>
+ <div class="legal"><span>© {datetime.date.today().year} {s['rights']}</span><a href="mailto:{EMAIL}">{EMAIL}</a></div>
+</div></footer>
+<script src="{BASE}/assets/site.js?v={TODAY}" defer></script>
+</body>
+</html>
+'''
+
+def ld_org():
+    return {"@context":"https://schema.org","@type":"Organization","name":"Contesta AI","url":SITE+"/","email":EMAIL,"logo":SITE+"/assets/logo.png",
+            "description":"Bilingual English/Spanish AI voice receptionist for U.S. home-service businesses."}
+def ld_service(lang, name, desc, path, audience=None):
+    d = {"@context":"https://schema.org","@type":"Service","name":name,"serviceType":"AI phone receptionist / answering service","description":desc,
+         "url":abs_url(path),"provider":{"@type":"Organization","name":"Contesta AI","url":SITE+"/"},"areaServed":{"@type":"Country","name":"United States"},
+         "availableLanguage":["English","Spanish"],"inLanguage":lang,
+         "offers":{"@type":"Offer","price":"197","priceCurrency":"USD","description":("30-day free trial (or 150 minutes), no credit card. Then $197/month with 400 minutes; extra minutes $0.30." if lang=='en' else "Prueba gratis de 30 días (o 150 minutos), sin tarjeta. Luego $197/mes con 400 minutos; minuto extra $0.30."),
+                   "priceSpecification":{"@type":"UnitPriceSpecification","price":"197","priceCurrency":"USD","unitText":"MONTH"}}}
+    if audience: d["audience"] = {"@type":"BusinessAudience","name":audience}
+    return d
+def ld_faq(items):
+    return {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":a}} for q, a in items]}
+def ld_crumbs(lang, name, path):
+    return {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[
+        {"@type":"ListItem","position":1,"name":PAGE_IND[lang]['home'],"item":abs_url(url(lang))},
+        {"@type":"ListItem","position":2,"name":name,"item":abs_url(path)}]}
+
+def write(path, content):
+    fp = os.path.join(ROOT, path.strip('/'), 'index.html') if path.endswith('/') else os.path.join(ROOT, path.strip('/'))
+    os.makedirs(os.path.dirname(fp), exist_ok=True)
+    open(fp, 'w', encoding='utf-8').write(content)
+
+# ---------- pages ----------
+def home(lang):
+    h = HOME[lang]; path = url(lang); alt = url('es' if lang == 'en' else 'en')
+    calls = [call_obj(lang, IND[x['ind']]['demo'][x.get('i', 0)], x['tab'][lang]) for x in HOME_DEMO]
+    assure = ''.join(f'<li>{CHECK}{E(a)}</li>' for a in h['assure'])
+    strip = ''.join(f'<li>{CHECK}{E(a)}</li>' for a in h['strip'])
+    steps = ''.join(f'<div class="step"><div class="n">{k+1}</div><div class="t">{E(t3)}</div><h3>{E(t1)}</h3><p>{E(t2)}</p></div>' for k, (t1, t2, t3) in enumerate(h['steps']))
+    feats = ''.join(f'<div class="feat rv{" d1" if k%3==1 else " d2" if k%3==2 else ""}"><div class="ic">{IC[i]}</div><h3>{E(t)}{f" <span class=badge>{E(b)}</span>" if b else ""}</h3><p>{E(d)}</p></div>' for k, (i, t, d, b) in enumerate(h['feats']))
+    feat_inds = [i for i in INDUSTRIES if i.get('featured')]
+    other_inds = [i for i in INDUSTRIES if not i.get('featured')]
+    inds = ''.join(f'<a class="ind rv" href="{rel(url(lang, i["slug"][lang]))}"><b>{E(i["name"][lang])}</b><span>{E(i["card"][lang])}</span><em>{h["more"]} →</em></a>' for i in feat_inds)
+    also = ', '.join(f'<a href="{rel(url(lang, i["slug"][lang]))}">{E(i["name"][lang].lower() if lang=="en" else i["name"][lang].lower())}</a>' for i in other_inds)
+    rows = ''.join('<tr><th scope="row">' + E(r[0]) + '</th>' + ''.join(f'<td{" class=us" if k==0 else ""}>{E(c)}</td>' for k, c in enumerate(r[1:])) + '</tr>' for r in h['cmp_rows'])
+    cols = ''.join(f'<th scope="col"{" class=us" if k==1 else ""}>{E(c)}</th>' for k, c in enumerate(h['cmp_cols']))
+    faqs = GEN_FAQ[lang]
+    ld = [ld_org(), {"@context":"https://schema.org","@type":"WebSite","name":"Contesta AI","url":SITE+"/","inLanguage":lang},
+          ld_service(lang, "Contesta AI", h['desc'], path), ld_faq(faqs)]
+    out = head(lang, h['title'], h['desc'], path, alt, ld) + nav(lang, alt, '')
+    out += f'''<main id="main">
+<section class="hero"><div class="wrap">
+ <div>
+  <div class="kicker fade">{h['kicker']}</div>
+  <h1><span class="rise"><span>{h['h1'][0]}</span></span><span class="rise"><span class="soft">{h['h1'][1]}</span></span></h1>
+  <p class="lead fade">{h['lead']}</p>
+  <div class="cta fade"><a class="btn sig" href="#join">{PRICE[lang]['btn']} {ARROW}</a><a class="btn line" href="#demo">{PLAY} {h['cta2']}</a></div>
+  <ul class="assure fade">{assure}</ul>
+ </div>
+ {device(lang, calls)}
+</div></section>
+<div class="strip"><div class="wrap"><ul>{strip}</ul></div></div>
+<section id="how"><div class="wrap">
+ <div class="head2 rv"><div><div class="kicker">{h['how_k']}</div><h2>{h['how_h'][0]}<br><span style="color:#9a9fa7">{h['how_h'][1]}</span></h2></div><p class="lead">{h['how_lead']}</p></div>
+ <div class="steps" data-seq><div class="rail"><i></i></div>{steps}</div>
+</div></section>
+<section class="stone" id="features"><div class="wrap">
+ <div class="head2 rv"><div><div class="kicker">{h['feat_k']}</div><h2>{h['feat_h'][0]}<br><span style="color:#9a9fa7">{h['feat_h'][1]}</span></h2></div><p class="lead">{h['feat_lead']}</p></div>
+ <div class="grid3">{feats}</div>
+</div></section>
+<section id="industries"><div class="wrap">
+ <div class="head2 rv"><div><div class="kicker">{h['ind_k']}</div><h2>{h['ind_h'][0]}<br><span style="color:#9a9fa7">{h['ind_h'][1]}</span></h2></div><p class="lead">{h['ind_lead']}</p></div>
+ <div class="inds four">{inds}</div>
+ <p class="also rv">{h['also']}: {also}.</p>
+</div></section>
+<section class="stone" id="compare"><div class="wrap">
+ <div class="rv" style="margin-bottom:40px"><div class="kicker">{h['cmp_k']}</div><h2>{h['cmp_h'][0]}<br><span style="color:#9a9fa7">{h['cmp_h'][1]}</span></h2></div>
+ <div class="tablewrap rv"><table><thead><tr>{cols}</tr></thead><tbody>{rows}</tbody></table></div>
+ <p class="src">{h['cmp_src']} <a href="https://www.bls.gov/ooh/office-and-administrative-support/receptionists.htm" rel="nofollow noopener" target="_blank">BLS</a> · <a href="https://smith.ai/pricing" rel="nofollow noopener" target="_blank">Smith.ai</a></p>
+</div></section>
+<section id="roi"><div class="wrap">
+ <div class="head2 rv"><div><div class="kicker">{h['roi_k']}</div><h2>{h['roi_h'][0]}<br><span style="color:#9a9fa7">{h['roi_h'][1]}</span></h2></div><p class="lead">{h['roi_lead']}</p></div>
+ <div class="calc rv" id="calc">
+  <div>
+   <label><span class="row">{h['roi_miss']}<output id="oMiss">5</output></span><input type="range" id="cMiss" min="1" max="40" value="5"></label>
+   <label><span class="row">{h['roi_rate']}<output id="oRate">25%</output></span><input type="range" id="cRate" min="5" max="70" step="5" value="25"></label>
+   <label><span class="row">{h['roi_val']}<output id="oVal">$800</output></span><input type="range" id="cVal" min="150" max="12000" step="50" value="800"></label>
+  </div>
+  <div class="result"><p>{h['roi_out']}</p><div class="big" id="rRev">$0</div><p><b id="rJobs">0</b> {h['roi_jobs']}</p></div>
+ </div>
+</div></section>
+{pricing_block(lang)}
+{faq_block(lang, faqs, h['faq_k'], h['faq_h'][0] + '<br><span style="color:#9a9fa7">' + h['faq_h'][1] + '</span>', h['faq_lead'])}
+{form_block(lang)}
+</main>
+'''
+    out += footer(lang)
+    write(path, out)
+
+def industry(lang, ind):
+    pi = PAGE_IND[lang]; path = url(lang, ind['slug'][lang]); other = 'es' if lang == 'en' else 'en'
+    alt = url(other, ind['slug'][other]); home_prefix = rel(url(lang))
+    calls = [call_obj(lang, d) for d in ind['demo']]
+    callsl = ''.join(f'<div class="{"u" if u else ""}"><b>{E(t)}</b><span>{E(d)}</span></div>' for t, d, u in ind['calls'][lang])
+    intake = ''.join(f'<li>{CHECK}{E(x)}</li>' for x in ind['intake'][lang])
+    s0 = ind['demo'][0]
+    script = ''.join(f'<div class="msg {m[0]}"><small>{"Contesta AI" if m[0]=="a" else ("Caller" if lang=="en" else "Cliente")}</small><span>{E(m[2])}</span></div>' for m in s0['m'])
+    faqs = ind['faq'][lang] + GEN_FAQ[lang][:2] + [GEN_FAQ[lang][7]]
+    others = ''.join(f'<a class="ind" href="{rel(url(lang, i["slug"][lang]))}"><b>{E(i["name"][lang])}</b><span>{E(i["card"][lang])}</span></a>' for i in INDUSTRIES if i['key'] != ind['key'] and i.get('featured'))
+    kn = KICK_NAME[lang][ind['key']]
+    ld = [ld_org(), ld_service(lang, ind['title'][lang].split(' | ')[0], ind['desc'][lang], path, kn), ld_faq(faqs), ld_crumbs(lang, ind['name'][lang], path)]
+    out = head(lang, ind['title'][lang], ind['desc'][lang], path, alt, ld) + nav(lang, alt, home_prefix)
+    p = PRICE[lang]
+    out += f'''<main id="main">
+<section class="hero"><div class="wrap">
+ <div>
+  <nav class="crumbs fade" aria-label="Breadcrumb"><a href="{home_prefix}">{pi['home']}</a><span>/</span><span>{E(ind['name'][lang])}</span></nav>
+  <div class="kicker fade">{E(pi['kick'].format(n=kn))}</div>
+  <h1><span class="rise"><span>{E(ind['h1'][lang][0])}</span></span><span class="rise"><span class="soft">{E(ind['h1'][lang][1])}</span></span></h1>
+  <p class="lead fade">{E(ind['lead'][lang])}</p>
+  <div class="cta fade"><a class="btn sig" href="#join">{p['btn']} {ARROW}</a><a class="btn line" href="#sample">{PLAY} {HOME[lang]['cta2']}</a></div>
+  <ul class="assure fade">{''.join(f'<li>{CHECK}{E(a)}</li>' for a in HOME[lang]['assure'])}</ul>
+ </div>
+ {device(lang, calls)}
+</div></section>
+<div class="strip"><div class="wrap"><ul>{''.join(f'<li>{CHECK}{E(a)}</li>' for a in HOME[lang]['strip'])}</ul></div></div>
+<section><div class="wrap two-col">
+ <div class="rv"><div class="kicker">{pi['calls_k']}</div><h2>{pi['calls_h']}</h2><h3 style="margin-top:34px">{pi['intake_h']}</h3><ul class="intake">{intake}</ul></div>
+ <div class="calls rv d1">{callsl}</div>
+</div></section>
+<section class="stone" id="sample"><div class="wrap two-col">
+ <div class="rv"><div class="kicker">{pi['sample_k']}</div><h2>{pi['sample_h']}</h2><p class="lead">{pi['sample_note']}</p>
+  <div class="plan" style="margin-top:30px"><span class="ribbon"><i></i>{p['ribbon']}</span><p class="free">{p['free']}</p><p class="then">{p['then']}</p><div class="amount"><b>$197</b><span>{p['per']}</span></div><p class="fine" style="text-align:left">{p['items'][0]}. {p['items'][4]}.</p><a class="btn ink" style="margin-top:18px;width:100%" href="{home_prefix}#pricing">{pi['price_link']} {ARROW}</a></div>
+ </div>
+ <div class="script rv d1" aria-label="{E(s0['biz'])}">{script}</div>
+</div></section>
+{faq_block(lang, faqs, PAGE_IND[lang]['faq_h'].format(n=kn), E(pi['faq_h'].format(n=kn)), HOME[lang]['faq_lead'])}
+<section><div class="wrap"><div class="kicker rv">{pi['others']}</div><div class="inds rv">{others}</div></div></section>
+{form_block(lang)}
+</main>
+'''
+    out += footer(lang)
+    write(path, out)
+
+PRIV = {
+'en': ('Privacy policy','How Contesta AI handles the information you send us and the calls we answer for our clients.',
+ [('What we collect','When you fill out our form we receive your name, business name, phone, email, trade, state and message. When we answer calls for a client business, the call audio, transcript and the details the caller gives are processed so we can deliver the message to that business.'),
+  ('How we use it','Only to contact you about Contesta AI, to set up and run the service, and to improve the quality of the receptionist. We do not sell your information.'),
+  ('Who processes it','We use trusted providers to run the service, including our voice AI platform and email provider. They process data only on our behalf.'),
+  ('AI disclosure','Calls are answered by an AI receptionist. If a caller asks, it says so.'),
+  ('Your choices','You can ask us to see, correct or delete your information at any time by writing to '+EMAIL+'.'),
+  ('Updates','We may update this policy as the service grows. The date below shows the latest version.')]),
+'es': ('Política de privacidad','Cómo maneja Contesta AI la información que nos envías y las llamadas que atendemos para nuestros clientes.',
+ [('Qué recopilamos','Cuando llenas nuestro formulario recibimos tu nombre, el nombre del negocio, teléfono, email, tipo de negocio, estado y mensaje. Cuando atendemos llamadas para un negocio cliente, procesamos el audio, la transcripción y los datos que da quien llama, para entregarle el mensaje a ese negocio.'),
+  ('Para qué lo usamos','Solo para contactarte sobre Contesta AI, configurar y operar el servicio, y mejorar la calidad de la recepcionista. No vendemos tu información.'),
+  ('Quién la procesa','Usamos proveedores de confianza para operar el servicio, como nuestra plataforma de voz con IA y nuestro proveedor de email. Solo procesan datos por encargo nuestro.'),
+  ('Aviso de IA','Las llamadas las atiende una recepcionista con inteligencia artificial. Si quien llama pregunta, lo dice.'),
+  ('Tus opciones','Puedes pedirnos ver, corregir o borrar tu información en cualquier momento escribiendo a '+EMAIL+'.'),
+  ('Cambios','Podemos actualizar esta política a medida que crezca el servicio. La fecha de abajo indica la versión más reciente.')]),
+}
+def privacy(lang):
+    t, d, secs = PRIV[lang]; slug = 'privacy' if lang == 'en' else 'privacidad'
+    path = url(lang, slug); alt = url('es' if lang == 'en' else 'en', 'privacidad' if lang == 'en' else 'privacy')
+    body = ''.join(f'<h2>{E(a)}</h2><p>{E(b)}</p>' for a, b in secs)
+    out = head(lang, t + ' | Contesta AI', d, path, alt, [ld_org()]) + nav(lang, alt, rel(url(lang)))
+    out += f'<main id="main"><section class="hero"><div class="wrap" style="display:block"><div class="prose"><div class="kicker">Contesta AI</div><h1 style="font-size:clamp(36px,4.6vw,60px)">{E(t)}</h1><p class="lead">{E(d)}</p>{body}<p style="color:var(--mute);font-size:14px">{"Last updated" if lang=="en" else "Última actualización"}: {TODAY}</p></div></div></section></main>\n'
+    out += footer(lang)
+    write(path, out)
+
+def notfound():
+    out = head('en', 'Page not found | Contesta AI', 'This page does not exist.', '/404.html', '/404.html', []).replace('<link rel="canonical"', '<meta name="robots" content="noindex"><link rel="canonical"')
+    out += nav('en', url('es'), rel('/'))
+    out += f'<main id="main"><section class="hero"><div class="wrap" style="display:block"><div class="kicker">404</div><h1>This line is busy.<br><span class="soft" style="color:#9a9fa7">The page doesn\'t exist.</span></h1><p class="lead">Esta página no existe.</p><div class="cta"><a class="btn sig" href="{rel("/")}">Go to home {ARROW}</a><a class="btn line" href="{rel("/es/")}">Ir al inicio</a></div></div></section></main>\n'
+    out += footer('en')
+    open(os.path.join(ROOT, '404.html'), 'w', encoding='utf-8').write(out)
+
+def extras():
+    urls = []
+    for lang in ('en', 'es'):
+        o = 'es' if lang == 'en' else 'en'
+        urls.append((url(lang), url(o), '1.0'))
+        for i in INDUSTRIES:
+            urls.append((url(lang, i['slug'][lang]), url(o, i['slug'][o]), '0.9' if i.get('featured') else '0.7'))
+        urls.append((url(lang, 'privacy' if lang == 'en' else 'privacidad'), url(o, 'privacidad' if lang == 'en' else 'privacy'), '0.2'))
+    sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">']
+    for p, a, pr in urls:
+        lang = 'es' if p.startswith('/es/') else 'en'
+        en_p, es_p = (p, a) if lang == 'en' else (a, p)
+        sm.append(f' <url><loc>{abs_url(p)}</loc><lastmod>{TODAY}</lastmod><priority>{pr}</priority>'
+                  f'<xhtml:link rel="alternate" hreflang="en" href="{abs_url(en_p)}"/><xhtml:link rel="alternate" hreflang="es" href="{abs_url(es_p)}"/></url>')
+    sm.append('</urlset>')
+    open(os.path.join(ROOT, 'sitemap.xml'), 'w').write('\n'.join(sm) + '\n')
+    open(os.path.join(ROOT, 'robots.txt'), 'w').write(f'User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n')
+    ind_lines = '\n'.join(f'- [{i["name"]["en"]}]({abs_url(url("en", i["slug"]["en"]))}) / [{i["name"]["es"]}]({abs_url(url("es", i["slug"]["es"]))}): {i["desc"]["en"]}' for i in INDUSTRIES)
+    llms = f'''# Contesta AI
+
+> Contesta AI is a bilingual (English/Spanish) AI voice receptionist for U.S. home-service businesses: roofers, plumbers, HVAC companies and Hispanic-owned contractors, plus electricians, cleaning companies and auto shops. It answers calls 24/7, detects the caller's language from the first words, switches language mid-call, understands Spanglish, flags urgent calls and captures job details and appointment requests.
+
+## What it does today
+- Answers every call 24/7, several at once
+- Detects English or Spanish automatically (no menus) and switches mid-call; understands Spanglish; tested with Mexican, Puerto Rican and Dominican Spanish
+- Takes the caller's name, number, address and reason for calling
+- Recognizes urgent calls (active leaks, flooding, no cooling or heating) and marks them as priority
+- Takes appointment requests (day plus morning or afternoon); the business confirms the exact time
+- Answers basic questions (hours, service area, services); never quotes prices
+- Says it is an AI if asked; never pretends to be a person
+
+## Not available yet
+- Text summary to the owner after each call (coming soon)
+- Live call transfer and direct calendar booking
+
+## Pricing
+- Founders offer (first 5 businesses): 30 days or 150 minutes free, no credit card
+- Then $197/month with 400 minutes included, month to month, setup included
+- Extra minutes $0.30 each; usage alerts at 75% and 90% of monthly minutes
+
+## Pages
+- [Home (English)]({SITE}/) · [Inicio (español)]({SITE}/es/)
+{ind_lines}
+- [Privacy]({SITE}/privacy/)
+
+## Contact
+- {EMAIL}
+'''
+    open(os.path.join(ROOT, 'llms.txt'), 'w').write(llms)
+
+def assets():
+    a = os.path.join(ROOT, 'assets'); os.makedirs(a, exist_ok=True)
+    for f in ('site.css', 'site.js'):
+        shutil.copy(os.path.join(SRC, f), os.path.join(a, f))
+
+if __name__ == '__main__':
+    assets()
+    for lang in ('en', 'es'):
+        home(lang); privacy(lang)
+        for i in INDUSTRIES: industry(lang, i)
+    notfound(); extras()
+    print('built')
