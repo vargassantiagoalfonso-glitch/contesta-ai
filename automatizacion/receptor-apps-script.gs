@@ -84,7 +84,15 @@ function onLead(b) {
 /* ---------- 2. Llamadas de Retell (evento call_analyzed) ---------- */
 function onRetell(b) {
   if (b.event !== 'call_analyzed' || !b.call) return { ok: true, ignored: b.event };
-  const c = b.call, a = c.call_analysis || {}, d = a.custom_analysis_data || {};
+  const c = b.call, a = c.call_analysis || {}, raw = a.custom_analysis_data || {};
+  // Acepta los nombres del agente demo (callback_phone, service_address, problem, is_urgent...) y los de la plantilla.
+  const d = {
+    caller_name: raw.caller_name, callback_number: raw.callback_number || raw.callback_phone,
+    address: raw.address || raw.service_address, issue: raw.issue || raw.problem,
+    urgent: raw.urgent !== undefined ? raw.urgent : raw.is_urgent, appointment_request: raw.appointment_request,
+    language: raw.language, message: raw.message_for_owner, wants_human: truthy(raw.wants_human), spam: truthy(raw.is_spam),
+    summary: raw.resumen_para_el_dueno || a.call_summary,
+  };
   const cli = (JSON.parse(prop('CLIENTS', '{}')))[c.agent_id] || { name: 'Sin asignar', owner_email: prop('OPS_EMAIL') };
   if (alreadyLogged(c.call_id)) return { ok: true, duplicate: true };
   const start = new Date(c.start_timestamp || Date.now());
@@ -93,7 +101,7 @@ function onRetell(b) {
   const urgent = truthy(d.urgent);
   const afterHours = isAfterHours(start, cli);
   const idioma = { es: 'Español', en: 'Inglés', mixed: 'Mixto' }[String(d.language || '').toLowerCase()] || undefined;
-  const resumen = (a.call_summary || 'Llamada').slice(0, 180);
+  const resumen = ((d.spam ? '[SPAM] ' : '') + (d.summary || 'Llamada')).slice(0, 180);
 
   // Aviso al dueño (en su idioma). Urgente -> asunto destacado.
   const es = (cli.lang || 'es') === 'es';
@@ -102,18 +110,20 @@ function onRetell(b) {
   const lines = es
     ? ['Nombre: ' + (d.caller_name || '-'), 'Teléfono: ' + (d.callback_number || c.from_number || '-'), 'Dirección: ' + (d.address || '-'),
        'Problema: ' + (d.issue || '-'), 'Cita pedida: ' + (d.appointment_request || 'No'), 'Idioma: ' + (idioma || '-'),
-       '', 'Resumen: ' + (a.call_summary || '-')]
+       '', 'Resumen: ' + (d.summary || '-')]
     : ['Name: ' + (d.caller_name || '-'), 'Phone: ' + (d.callback_number || c.from_number || '-'), 'Address: ' + (d.address || '-'),
        'Issue: ' + (d.issue || '-'), 'Appointment requested: ' + (d.appointment_request || 'No'), 'Language: ' + (idioma || '-'),
-       '', 'Summary: ' + (a.call_summary || '-')];
-  MailApp.sendEmail(cli.owner_email, subj, lines.join('\n'));
+       '', 'Summary: ' + (d.summary || '-')];
+  if (d.message) lines.splice(5, 0, (es ? 'Mensaje: ' : 'Message: ') + d.message);
+  if (d.wants_human) lines.splice(5, 0, es ? '⚠️ Pidió hablar con una persona' : '⚠️ Asked to talk to a person');
+  if (!d.spam) MailApp.sendEmail(cli.owner_email, subj, lines.join('\n'));
 
   notionCreate(DB.llamadas, {
     'Resumen': title(resumen), 'Call ID': text(c.call_id), 'Agent ID': text(c.agent_id), 'Cliente': text(cli.name),
     'Fecha': date(start), 'Minutos': { number: mins }, 'Idioma': idioma ? sel(idioma) : undefined,
     'Urgente': chk(urgent), 'Cita pedida': chk(!!d.appointment_request && !/^no$/i.test(d.appointment_request)),
     'Nombre llamante': text(d.caller_name || ''), 'Teléfono llamante': (d.callback_number || c.from_number) ? { phone_number: String(d.callback_number || c.from_number) } : undefined,
-    'Dirección': text(d.address || ''), 'Problema': text(d.issue || ''), 'Fuera de horario': chk(afterHours), 'Aviso enviado': chk(true),
+    'Dirección': text(d.address || ''), 'Problema': text(d.issue || ''), 'Fuera de horario': chk(afterHours), 'Aviso enviado': chk(!d.spam),
   });
   checkUsage_(c.agent_id, cli);
   return { ok: true };
