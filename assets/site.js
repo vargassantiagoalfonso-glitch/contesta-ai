@@ -6,7 +6,7 @@ const CONFIG = {
 const $ = id => document.getElementById(id);
 const L = document.documentElement.lang === 'es' ? 'es' : 'en';
 const T = {
-  es:{caller:'Cliente',detected:'Detectado',es:'Español',en:'Inglés',sent:'¡Gracias! Recibimos tus datos y te escribimos en menos de 24 horas.',pending:'¡Gracias! Estamos activando el formulario en estos días. Vuelve a intentarlo muy pronto.',err:'Algo salió mal. Inténtalo de nuevo en un momento.',invalid:'Completa los campos marcados, por favor.'},
+  es:{caller:'Cliente',detected:'Detectado',es:'Español',en:'Inglés',sent:'¡Gracias! Recibimos sus datos y le escribimos en menos de 24 horas.',pending:'¡Gracias! Estamos activando el formulario en estos días. Vuelva a intentarlo muy pronto.',err:'Algo salió mal. Inténtelo de nuevo en un momento.',invalid:'Complete los campos marcados, por favor.'},
   en:{caller:'Caller',detected:'Detected',es:'Spanish',en:'English',sent:'Thanks! We got your details and will reach out within 24 hours.',pending:'Thanks! We are switching the form on right now. Please check back shortly.',err:'Something went wrong. Please try again in a moment.',invalid:'Please fill in the required fields.'}
 }[L];
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;

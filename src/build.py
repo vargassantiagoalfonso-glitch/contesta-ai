@@ -111,11 +111,11 @@ FORM = {
   name='Your name', biz='Business name', phone='Phone', email='Email', trade='Trade', state='State', pref='Preferred language', msg='Anything we should know? (optional)',
   trades=['Roofing','Plumbing','HVAC','Remodeling, painting, drywall or concrete','Electrical','Cleaning','Auto repair','Other'],
   langs=['English','Spanish'], send='Request my free trial', note='We only use your details to contact you about Contesta AI.', choose='Choose one'),
-'es': dict(kicker='Prueba gratis', h2='Deja lista tu recepcionista.', lead='Cuéntanos un poco de tu negocio. Te respondemos en menos de un día hábil para activar tu prueba de 30 días.',
-  points=['Sin tarjeta y sin contrato','Nosotros hacemos la configuración','En español o en inglés, como prefieras'],
-  name='Tu nombre', biz='Nombre del negocio', phone='Teléfono', email='Email', trade='Tipo de negocio', state='Estado', pref='Idioma preferido', msg='¿Algo que debamos saber? (opcional)',
+'es': dict(kicker='Prueba gratis', h2='Deje lista su recepcionista.', lead='Cuéntenos un poco de su negocio. Le respondemos en menos de un día hábil para activar su prueba de 30 días.',
+  points=['Sin tarjeta y sin contrato','Nosotros hacemos la configuración','En español o en inglés, como prefiera'],
+  name='Su nombre', biz='Nombre del negocio', phone='Teléfono', email='Email', trade='Tipo de negocio', state='Estado', pref='Idioma preferido', msg='¿Algo que debamos saber? (opcional)',
   trades=['Techos','Plomería','Aire acondicionado (HVAC)','Remodelación, pintura, drywall o concreto','Electricidad','Limpieza','Taller mecánico','Otro'],
-  langs=['Español','Inglés'], send='Quiero mi prueba gratis', note='Solo usamos tus datos para contactarte sobre Contesta AI.', choose='Elige una opción'),
+  langs=['Español','Inglés'], send='Quiero mi prueba gratis', note='Solo usamos sus datos para contactarle sobre Contesta AI.', choose='Elija una opción'),
 }
 
 HOME = {
