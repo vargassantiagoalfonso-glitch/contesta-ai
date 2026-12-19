@@ -1,0 +1,322 @@
+/**
+ * Contesta AI – Receptor automático (Google Apps Script, gratis)
+ * Un solo endpoint web que recibe:
+ *   1) Leads del formulario de la web          -> Notion "Prospectos" + aviso por email
+ *   2) Llamadas analizadas de Retell           -> Notion "Llamadas" + resumen al dueño (urgente = asunto URGENTE)
+ *   3) Altas/pagos/cancelaciones de Stripe     -> Notion "Clientes" + correo de bienvenida
+ * Y una tarea semanal (lunes 7 AM) que envía a cada cliente su informe de llamadas.
+ *
+ * INSTALACIÓN (una vez):
+ *  - script.google.com > Nuevo proyecto > pegar este archivo.
+ *  - Configuración del proyecto > Propiedades del script:
+ *      NOTION_TOKEN   = token de una integración interna de Notion (compartir "Contesta AI – Centro de operaciones" con ella)
+ *      WEBHOOK_KEY    = texto aleatorio largo (se añade a la URL como ?k=...)
+ *      STRIPE_KEY     = clave restringida de Stripe: lectura de events, escritura de invoice items
+ *      OPS_EMAIL      = correo donde llegan avisos internos
+ *      CLIENTS        = JSON {"agent_xxx":{"name":"Negocio","owner_email":"a@b.com","lang":"es","tz":"America/Chicago","open":8,"close":17,
+ *                         "included":400,"overage":false,"cap_usd":45,"period_day":19,"stripe_customer":"cus_...","trial":true}}
+ *      AUTO_REPLY     = "off" (poner "on" solo cuando Santiago apruebe respuestas automáticas a leads)
+ *  - Implementar > Nueva implementación > Aplicación web > Ejecutar como: yo; Acceso: cualquiera.
+ *  - Ejecutar instalarTareas() una vez (crea el informe semanal).
+ *  - URL resultante + ?k=WEBHOOK_KEY&src=retell  -> Retell (Webhook URL del agente)
+ *                    + ?k=WEBHOOK_KEY&src=stripe  -> Stripe (webhook: checkout.session.completed,
+ *                                                     customer.subscription.updated, customer.subscription.deleted, invoice.payment_failed)
+ *                    + ?k=WEBHOOK_KEY&src=form    -> FORM_ENDPOINT en index.html
+ * Apps Script no puede leer cabeceras, así que la firma se sustituye por: clave en la URL + (Stripe) volver a pedir el evento a la API.
+ */
+
+const DB = {
+  prospectos: '43b9060eec8b816d9e57c4c986a5bc09',
+  clientes:   '43b9060eec8b8173bf6cdde569bc5296',
+  llamadas:   '43b9060eec8b81dda740df14191d784f',
+  registro:   '43b9060eec8b819e8bddd54a7fd3307b',
+};
+const P = PropertiesService.getScriptProperties();
+const prop = (k, d) => P.getProperty(k) || d;
+
+function doPost(e) {
+  if ((e.parameter.k || '') !== prop('WEBHOOK_KEY', '__unset__')) return out({ ok: false }, 401);
+  let body = {};
+  try { body = JSON.parse(e.postData.contents); } catch (_) { body = e.parameter; }
+  const src = e.parameter.src;
+  try {
+    if (src === 'retell') return out(onRetell(body));
+    if (src === 'stripe') return out(onStripe(body));
+    if (src === 'form')   return out(onLead(body));
+    return out({ ok: false, error: 'src desconocido' });
+  } catch (err) {
+    log_('Problema', 'Automatización', 'Error en receptor (' + src + ')', String(err));
+    return out({ ok: false });
+  }
+}
+
+/* ---------- 1. Leads de la web ---------- */
+function onLead(b) {
+  const nombre = (b.business || b.negocio || b.name || 'Lead web').toString().slice(0, 120);
+  // 1º el aviso por email: así el lead nunca se pierde aunque Notion falle o no esté configurado.
+  MailApp.sendEmail(prop('OPS_EMAIL', Session.getEffectiveUser().getEmail()), 'Nuevo lead web: ' + nombre,
+    Object.keys(b).map(k => k + ': ' + b[k]).join('\n'));
+  if (prop('NOTION_TOKEN')) try { notionCreate(DB.prospectos, {
+    'Empresa': title(nombre),
+    'Estado': { status: { name: 'Respondió' } },
+    'Fuente': sel('Inbound'),
+    'Prioridad': sel('Alta'),
+    'Email': b.email ? { email: String(b.email) } : undefined,
+    'Teléfono': b.phone ? { phone_number: String(b.phone) } : undefined,
+    'Oficio': b.trade ? sel(mapOficio(b.trade)) : undefined,
+    'Ciudad': text(b.city || ''),
+    'Notas': text('Formulario web: ' + JSON.stringify(b).slice(0, 1800)),
+    'Último contacto': date(new Date()),
+    'Próximo paso': text('Responder en < 1 h con número demo y enlace de piloto'),
+  }); } catch (err) { MailApp.sendEmail(prop('OPS_EMAIL', Session.getEffectiveUser().getEmail()), 'Aviso: lead no guardado en Notion', String(err)); }
+  if (prop('AUTO_REPLY', 'off') === 'on' && b.email) {
+    const es = (b.lang || 'es').startsWith('es');
+    MailApp.sendEmail(String(b.email),
+      es ? 'Su recepcionista bilingüe – siguiente paso' : 'Your bilingual receptionist – next step',
+      es ? 'Gracias por escribir. Llame a nuestra línea de demostración para oír cómo contestaría sus llamadas: ' + prop('DEMO_NUMBER', '') +
+           '\nSi le convence, active su piloto gratis de 30 días (sin tarjeta): ' + prop('PILOT_LINK', '') +
+           '\n\nEsta respuesta la envía nuestro asistente de IA; responda a este correo y le atendemos.'
+         : 'Thanks for reaching out. Call our demo line to hear how your calls would be answered: ' + prop('DEMO_NUMBER', '') +
+           '\nIf you like it, start your free 30-day pilot (no card): ' + prop('PILOT_LINK', '') +
+           '\n\nThis reply was sent by our AI assistant; just reply and we will help.');
+  }
+  return { ok: true };
+}
+
+/* ---------- 2. Llamadas de Retell (evento call_analyzed) ---------- */
+function onRetell(b) {
+  if (b.event !== 'call_analyzed' || !b.call) return { ok: true, ignored: b.event };
+  const c = b.call, a = c.call_analysis || {}, raw = a.custom_analysis_data || {};
+  // Acepta los nombres del agente demo (callback_phone, service_address, problem, is_urgent...) y los de la plantilla.
+  const d = {
+    caller_name: raw.caller_name, callback_number: raw.callback_number || raw.callback_phone,
+    address: raw.address || raw.service_address, issue: raw.issue || raw.problem,
+    urgent: raw.urgent !== undefined ? raw.urgent : raw.is_urgent, appointment_request: raw.appointment_request,
+    language: raw.language, message: raw.message_for_owner, wants_human: truthy(raw.wants_human), spam: truthy(raw.is_spam),
+    summary: raw.resumen_para_el_dueno || a.call_summary,
+  };
+  const cli = (JSON.parse(prop('CLIENTS', '{}')))[c.agent_id] || { name: 'Sin asignar', owner_email: prop('OPS_EMAIL') };
+  if (alreadyLogged(c.call_id)) return { ok: true, duplicate: true };
+  const start = new Date(c.start_timestamp || Date.now());
+  // Minutos con 2 decimales (por segundos). El total del periodo se redondea HACIA ABAJO al facturar: nunca a favor nuestro.
+  const mins = Math.round((c.duration_ms || ((c.end_timestamp || 0) - (c.start_timestamp || 0)) || 0) / 600) / 100;
+  const urgent = truthy(d.urgent);
+  const afterHours = isAfterHours(start, cli);
+  const idioma = { es: 'Español', en: 'Inglés', mixed: 'Mixto' }[String(d.language || '').toLowerCase()] || undefined;
+  const resumen = ((d.spam ? '[SPAM] ' : '') + (d.summary || 'Llamada')).slice(0, 180);
+
+  // Aviso al dueño (en su idioma). Urgente -> asunto destacado.
+  const es = (cli.lang || 'es') === 'es';
+  const subj = (urgent ? (es ? '🚨 URGENTE – ' : '🚨 URGENT – ') : '') +
+               (es ? 'Llamada contestada: ' : 'Call answered: ') + (d.caller_name || c.from_number || '');
+  const lines = es
+    ? ['Nombre: ' + (d.caller_name || '-'), 'Teléfono: ' + (d.callback_number || c.from_number || '-'), 'Dirección: ' + (d.address || '-'),
+       'Problema: ' + (d.issue || '-'), 'Cita pedida: ' + (d.appointment_request || 'No'), 'Idioma: ' + (idioma || '-'),
+       '', 'Resumen: ' + (d.summary || '-')]
+    : ['Name: ' + (d.caller_name || '-'), 'Phone: ' + (d.callback_number || c.from_number || '-'), 'Address: ' + (d.address || '-'),
+       'Issue: ' + (d.issue || '-'), 'Appointment requested: ' + (d.appointment_request || 'No'), 'Language: ' + (idioma || '-'),
+       '', 'Summary: ' + (d.summary || '-')];
+  if (d.message) lines.splice(5, 0, (es ? 'Mensaje: ' : 'Message: ') + d.message);
+  if (d.wants_human) lines.splice(5, 0, es ? '⚠️ Pidió hablar con una persona' : '⚠️ Asked to talk to a person');
+  if (!d.spam) MailApp.sendEmail(cli.owner_email, subj, lines.join('\n'));
+
+  notionCreate(DB.llamadas, {
+    'Resumen': title(resumen), 'Call ID': text(c.call_id), 'Agent ID': text(c.agent_id), 'Cliente': text(cli.name),
+    'Fecha': date(start), 'Minutos': { number: mins }, 'Idioma': idioma ? sel(idioma) : undefined,
+    'Urgente': chk(urgent), 'Cita pedida': chk(!!d.appointment_request && !/^no$/i.test(d.appointment_request)),
+    'Nombre llamante': text(d.caller_name || ''), 'Teléfono llamante': (d.callback_number || c.from_number) ? { phone_number: String(d.callback_number || c.from_number) } : undefined,
+    'Dirección': text(d.address || ''), 'Problema': text(d.issue || ''), 'Fuera de horario': chk(afterHours), 'Aviso enviado': chk(!d.spam),
+  });
+  checkUsage_(c.agent_id, cli);
+  return { ok: true };
+}
+
+/* ---------- 3. Stripe (se verifica pidiendo el evento a la API) ---------- */
+function onStripe(b) {
+  if (!b.id) return { ok: false };
+  const ev = stripe('events/' + b.id); // si es falso, la API devuelve error y no seguimos
+  if (!ev || !ev.type) return { ok: false };
+  const o = ev.data.object;
+  if (ev.type === 'checkout.session.completed' && o.mode === 'subscription') {
+    const cd = o.customer_details || {};
+    const cf = k => (o.custom_fields || []).find(f => f.key === k) || {};
+    const oficio = (cf('oficio').text || {}).value;
+    const extra = (cf('minutosextra').dropdown || {}).value || 'noextra';
+    const fin = new Date(Date.now() + 30 * 864e5);
+    notionCreate(DB.clientes, {
+      'Negocio': title((o.collected_information && o.collected_information.business_name) || cd.name || 'Nuevo cliente'),
+      'Etapa': { status: { name: 'Alta recibida' } }, 'Plan': sel('Fundadores $197'),
+      'Dueño': text(cd.name || ''), 'Email': cd.email ? { email: cd.email } : undefined,
+      'Teléfono dueño': cd.phone ? { phone_number: cd.phone } : undefined,
+      'Oficio': oficio ? sel(mapOficio(oficio)) : undefined, 'Stripe customer': text(o.customer || ''),
+      'Inicio piloto': date(new Date()), 'Fin piloto': date(fin), 'Minutos incluidos': { number: 150 }, 'Minutos usados': { number: 0 },
+      'Notas': text('Minutos extra: ' + (extra === 'extra45' ? 'ACEPTA $0.30/min con tope $45/mes' : 'NO acepta cargos extra')),
+    });
+    if (cd.email) MailApp.sendEmail(cd.email, 'Bienvenido a Contesta AI – configure su recepcionista',
+      'Gracias por activar su piloto. Para dejar su recepcionista lista en menos de 24 h, responda este correo con:\n' +
+      '1) Servicios que SÍ hace y los que NO\n2) Ciudades/zonas\n3) Horario\n4) Número para emergencias y para resúmenes\n' +
+      '5) ¿Cobra la visita/inspección? ¿Cuánto?\n6) Idioma preferido para sus resúmenes\n\n' +
+      'Este correo lo envía nuestro asistente de IA. / This email was sent by our AI assistant.');
+    MailApp.sendEmail(prop('OPS_EMAIL'), 'NUEVA ALTA: ' + (cd.name || ''), 'Configurar agente en Retell y añadirlo a CLIENTS con overage=' + (extra === 'extra45') + '. Cliente Stripe: ' + o.customer);
+  }
+  if (ev.type === 'invoice.payment_failed') {
+    MailApp.sendEmail(prop('OPS_EMAIL'), 'Pago fallido: ' + o.customer_email, 'Stripe reintentará solo (Smart Retries). Revisar si sigue fallando.');
+  }
+  if (ev.type === 'customer.subscription.deleted') {
+    log_('Resultado', 'Finanzas', 'Cancelación: ' + o.customer, 'Suscripción cancelada en Stripe');
+  }
+  return { ok: true };
+}
+
+/* ---------- Consumo: avisos 75 % / 90 % / 100 % y minutos extra sin sorpresas ----------
+ * CLIENTS[agent] admite: included (400), overage (true solo si el cliente lo aceptó al darse de alta),
+ * cap_usd (45), period_day (día de renovación 1-28), stripe_customer, trial (true durante el piloto).
+ * Reglas: nunca se corta el servicio; sin aceptación expresa no se cobra nada extra; con aceptación,
+ * se cobra $0.30 por minuto completo pasado el límite, hasta el tope; superado el tope se sigue contestando gratis.
+ * Los cargos se añaden como líneas de la próxima factura de Stripe (el cliente las ve detalladas).
+ */
+function checkUsage_(agent, cli) {
+  if (!cli.stripe_customer && !cli.owner_email) return;
+  const included = cli.trial ? 150 : (cli.included || 400);
+  const start = periodStart_(cli.period_day || 1, cli.tz);
+  const key = agent + '_' + start.toISOString().slice(0, 10);
+  const rows = notionQuery(DB.llamadas, { and: [
+    { property: 'Agent ID', rich_text: { equals: agent } },
+    { property: 'Fecha', date: { on_or_after: start.toISOString() } }] });
+  const used = rows.reduce((s, r) => s + (r.properties['Minutos'].number || 0), 0);
+  const pct = used / included;
+  const es = (cli.lang || 'es') === 'es';
+  [0.75, 0.9, 1].forEach(t => {
+    const k = 'alert_' + t + '_' + key;
+    if (pct >= t && !P.getProperty(k)) {
+      P.setProperty(k, '1');
+      const p = Math.round(t * 100), left = Math.max(0, Math.floor(included - used));
+      const tail = cli.trial
+        ? (es ? 'Está en su prueba gratis: no se le cobrará nada.' : 'You are on your free trial: you will not be charged.')
+        : cli.overage
+          ? (es ? `Pasado el límite, cada minuto extra cuesta $0.30, con un tope de $${cli.cap_usd || 45} este mes. Puede pedir que lo desactivemos respondiendo a este correo.`
+                : `Past the limit, each extra minute is $0.30, capped at $${cli.cap_usd || 45} this month. Reply to this email to turn it off.`)
+          : (es ? 'No tiene cargos extra activados: seguiremos contestando sus llamadas sin costo adicional este mes.'
+                : 'Extra charges are off: we will keep answering your calls at no extra cost this month.');
+      MailApp.sendEmail(cli.owner_email,
+        es ? `Ha usado el ${p} % de sus minutos` : `You have used ${p}% of your minutes`,
+        (es ? `Lleva ${Math.floor(used)} de ${included} minutos este periodo (quedan ${left}). ` : `You have used ${Math.floor(used)} of ${included} minutes this period (${left} left). `) + tail);
+      if (t === 1) MailApp.sendEmail(prop('OPS_EMAIL'), 'Cliente al 100 %: ' + cli.name, `Usados ${used.toFixed(1)} de ${included}. overage=${!!cli.overage}`);
+    }
+  });
+  if (cli.trial || !cli.overage || !cli.stripe_customer) return;
+  const capMin = Math.floor((cli.cap_usd || 45) / 0.30);
+  const billable = Math.min(Math.max(0, Math.floor(used - included)), capMin);
+  const billedKey = 'billed_' + key, billed = Number(P.getProperty(billedKey) || 0);
+  const add = billable - billed;
+  if (add > 0) {
+    stripePost('invoiceitems', { customer: cli.stripe_customer, currency: 'usd', amount: String(add * 30),
+      description: `Minutos extra: ${add} × $0.30 (periodo desde ${start.toISOString().slice(0, 10)})` });
+    P.setProperty(billedKey, String(billable));
+  }
+}
+function periodStart_(day, tz) {
+  const now = new Date(), y = now.getFullYear(), m = now.getMonth();
+  let s = new Date(y, m, day);
+  if (s > now) s = new Date(y, m - 1, day);
+  return s;
+}
+function stripePost(path, params) {
+  const r = UrlFetchApp.fetch('https://api.stripe.com/v1/' + path, { method: 'post', payload: params,
+    headers: { Authorization: 'Bearer ' + prop('STRIPE_KEY') }, muteHttpExceptions: true });
+  if (r.getResponseCode() >= 300) throw new Error('Stripe ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 300));
+  return JSON.parse(r.getContentText());
+}
+
+/* ---------- Informe semanal para cada cliente ---------- */
+function informeSemanal() {
+  const clients = JSON.parse(prop('CLIENTS', '{}'));
+  const since = new Date(Date.now() - 7 * 864e5).toISOString();
+  Object.keys(clients).forEach(agent => {
+    const cli = clients[agent];
+    const rows = notionQuery(DB.llamadas, { and: [
+      { property: 'Agent ID', rich_text: { equals: agent } },
+      { property: 'Fecha', date: { on_or_after: since } }] });
+    const n = rows.length, f = k => rows.filter(r => r.properties[k].checkbox).length;
+    const es = rows.filter(r => (r.properties['Idioma'].select || {}).name === 'Español').length;
+    const mins = rows.reduce((s, r) => s + (r.properties['Minutos'].number || 0), 0);
+    const spanish = (cli.lang || 'es') === 'es';
+    const body = spanish
+      ? `Su semana con Contesta AI:\n• Llamadas contestadas: ${n}\n• Fuera de horario: ${f('Fuera de horario')}\n• Urgentes: ${f('Urgente')}\n• Citas pedidas: ${f('Cita pedida')}\n• En español: ${es}\n• Minutos usados: ${mins}\n\nCada una de esas llamadas habría ido al buzón de voz.`
+      : `Your week with Contesta AI:\n• Calls answered: ${n}\n• After hours: ${f('Fuera de horario')}\n• Urgent: ${f('Urgente')}\n• Appointments requested: ${f('Cita pedida')}\n• In Spanish: ${es}\n• Minutes used: ${mins}\n\nEvery one of these calls would have gone to voicemail.`;
+    MailApp.sendEmail(cli.owner_email, spanish ? 'Su informe semanal – Contesta AI' : 'Your weekly report – Contesta AI', body);
+  });
+}
+function instalarTareas() {
+  ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('informeSemanal').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(7).create();
+}
+
+/* ---------- Configuración inicial (ejecutar una vez desde el editor) ----------
+ * Crea la clave del webhook y los valores no secretos. Los secretos (NOTION_TOKEN, STRIPE_KEY)
+ * los pega Santiago a mano en Configuración del proyecto > Propiedades del script.
+ */
+function configurar() {
+  if (!P.getProperty('WEBHOOK_KEY')) P.setProperty('WEBHOOK_KEY', Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, ''));
+  if (!P.getProperty('OPS_EMAIL')) P.setProperty('OPS_EMAIL', Session.getEffectiveUser().getEmail());
+  if (!P.getProperty('CLIENTS')) P.setProperty('CLIENTS', '{}');
+  if (!P.getProperty('AUTO_REPLY')) P.setProperty('AUTO_REPLY', 'off');
+  instalarTareas();
+  Logger.log('Listo. Falta pegar NOTION_TOKEN (y STRIPE_KEY cuando exista la cuenta real).');
+}
+/* Prueba sin exponer nada: crea un lead de prueba en Notion y lo marca como Descartado. */
+function probarNotion() {
+  const r = notionCreate(DB.prospectos, { 'Empresa': title('PRUEBA receptor – borrar'), 'Estado': { status: { name: 'Descartado' } },
+    'Fuente': sel('Inbound'), 'Notas': text('Prueba automática del receptor ' + new Date().toISOString()) });
+  Logger.log('OK Notion: ' + r.url);
+}
+
+/* ---------- utilidades ---------- */
+function notion(path, method, payload) {
+  const r = UrlFetchApp.fetch('https://api.notion.com/v1/' + path, {
+    method, contentType: 'application/json', muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + prop('NOTION_TOKEN'), 'Notion-Version': '2022-06-28' },
+    payload: payload ? JSON.stringify(payload) : undefined });
+  if (r.getResponseCode() >= 300) throw new Error('Notion ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 300));
+  return JSON.parse(r.getContentText());
+}
+function notionCreate(db, props) {
+  Object.keys(props).forEach(k => props[k] === undefined && delete props[k]);
+  return notion('pages', 'post', { parent: { database_id: db }, properties: props });
+}
+function notionQuery(db, filter) {
+  let res = [], cursor;
+  do { const r = notion('databases/' + db + '/query', 'post', { filter, start_cursor: cursor, page_size: 100 });
+       res = res.concat(r.results); cursor = r.has_more ? r.next_cursor : null; } while (cursor);
+  return res;
+}
+function alreadyLogged(callId) {
+  return notionQuery(DB.llamadas, { property: 'Call ID', rich_text: { equals: callId } }).length > 0;
+}
+function stripe(path) {
+  const r = UrlFetchApp.fetch('https://api.stripe.com/v1/' + path,
+    { headers: { Authorization: 'Bearer ' + prop('STRIPE_KEY') }, muteHttpExceptions: true });
+  return r.getResponseCode() === 200 ? JSON.parse(r.getContentText()) : null;
+}
+function log_(tipo, frente, entrada, detalle) {
+  try { notionCreate(DB.registro, { 'Entrada': title(entrada), 'Tipo': sel(tipo), 'Frente': sel(frente), 'Fecha': date(new Date()), 'Detalle': text(detalle.slice(0, 1900)) }); }
+  catch (_) { MailApp.sendEmail(prop('OPS_EMAIL'), entrada, detalle); }
+}
+function isAfterHours(d, cli) {
+  const h = Number(Utilities.formatDate(d, cli.tz || 'America/Chicago', 'H'));
+  const wd = Utilities.formatDate(d, cli.tz || 'America/Chicago', 'u'); // 6=sáb, 7=dom
+  return wd === '7' || h < (cli.open || 8) || h >= (cli.close || 17);
+}
+function mapOficio(t) {
+  t = String(t).toLowerCase();
+  if (/roof|techo/.test(t)) return 'Techos'; if (/plumb|plomer/.test(t)) return 'Plomería';
+  if (/hvac|air|aire|heat/.test(t)) return 'HVAC'; if (/electr/.test(t)) return 'Electricidad';
+  if (/remod/.test(t)) return 'Remodelación'; return 'Otro';
+}
+const truthy = v => v === true || /^(true|yes|s[ií])$/i.test(String(v));
+const title = s => ({ title: [{ text: { content: String(s).slice(0, 1900) } }] });
+const text  = s => ({ rich_text: [{ text: { content: String(s).slice(0, 1900) } }] });
+const sel   = s => ({ select: { name: s } });
+const chk   = v => ({ checkbox: !!v });
+const date  = d => ({ date: { start: d.toISOString() } });
+function out(o, code) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
