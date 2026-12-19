@@ -240,6 +240,25 @@ function instalarTareas() {
   ScriptApp.newTrigger('informeSemanal').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(7).create();
 }
 
+/* ---------- Configuración inicial (ejecutar una vez desde el editor) ----------
+ * Crea la clave del webhook y los valores no secretos. Los secretos (NOTION_TOKEN, STRIPE_KEY)
+ * los pega Santiago a mano en Configuración del proyecto > Propiedades del script.
+ */
+function configurar() {
+  if (!P.getProperty('WEBHOOK_KEY')) P.setProperty('WEBHOOK_KEY', Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, ''));
+  if (!P.getProperty('OPS_EMAIL')) P.setProperty('OPS_EMAIL', Session.getEffectiveUser().getEmail());
+  if (!P.getProperty('CLIENTS')) P.setProperty('CLIENTS', '{}');
+  if (!P.getProperty('AUTO_REPLY')) P.setProperty('AUTO_REPLY', 'off');
+  instalarTareas();
+  Logger.log('Listo. Falta pegar NOTION_TOKEN (y STRIPE_KEY cuando exista la cuenta real).');
+}
+/* Prueba sin exponer nada: crea un lead de prueba en Notion y lo marca como Descartado. */
+function probarNotion() {
+  const r = notionCreate(DB.prospectos, { 'Empresa': title('PRUEBA receptor – borrar'), 'Estado': { status: { name: 'Descartado' } },
+    'Fuente': sel('Inbound'), 'Notas': text('Prueba automática del receptor ' + new Date().toISOString()) });
+  Logger.log('OK Notion: ' + r.url);
+}
+
 /* ---------- utilidades ---------- */
 function notion(path, method, payload) {
   const r = UrlFetchApp.fetch('https://api.notion.com/v1/' + path, {
