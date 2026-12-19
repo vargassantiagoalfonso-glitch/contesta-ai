@@ -266,6 +266,7 @@ def form_block(lang):
   <label>{f['pref']}<select name="language" id="f-lang">{langs}</select></label>
   <label>{f['msg']}<textarea name="message" id="f-msg"></textarea></label>
   <input type="text" name="_honey" tabindex="-1" autocomplete="off" style="display:none" aria-hidden="true">
+  <input type="text" name="website" tabindex="-1" autocomplete="off" style="display:none" aria-hidden="true">
   <button class="btn sig" type="submit">{f['send']} {ARROW}</button>
   <div class="ok" id="ok" role="status"></div>
   <p class="formnote">{f['note']} <a href="{rel(url(lang, 'privacy' if lang=='en' else 'privacidad'))}">{S[lang]['privacy']}</a></p>

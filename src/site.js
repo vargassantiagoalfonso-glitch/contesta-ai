@@ -1,7 +1,7 @@
 /* Contesta AI · site script (plain, no build step needed for this file) */
 {
 const CONFIG = {
-  FORM_ENDPOINT: ""   // Google Apps Script web app URL (…/exec?k=KEY&src=form)
+  FORM_ENDPOINT: "https://script.google.com/macros/s/AKfycbylcZ3aVF-BxWMHVNE8yelEd1P9G0pw9lxDATqRCpXrFXZrhHb2N8m8d-hEpXqdZrwa_g/exec?src=form"
 };
 const $ = id => document.getElementById(id);
 const L = document.documentElement.lang === 'es' ? 'es' : 'en';
