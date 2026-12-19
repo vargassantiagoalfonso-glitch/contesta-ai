@@ -20,7 +20,7 @@
  *  - Ejecutar instalarTareas() una vez (crea el informe semanal).
  *  - URL resultante + ?k=WEBHOOK_KEY&src=retell  -> Retell (Webhook URL del agente)
  *                    + ?k=WEBHOOK_KEY&src=stripe  -> Stripe (webhook: checkout.session.completed,
- *                                                     customer.subscription.updated, customer.subscription.deleted, invoice.payment_failed)
+ *                                                     customer.subscription.deleted, invoice.paid, invoice.payment_failed)
  *                    + ?src=form (sin clave)      -> FORM_ENDPOINT de la web
  * Apps Script no puede leer cabeceras, así que la firma se sustituye por: clave en la URL + (Stripe) volver a pedir el evento a la API.
  */
@@ -30,6 +30,8 @@ const DB = {
   clientes:   '43b9060eec8b8173bf6cdde569bc5296',
   llamadas:   '43b9060eec8b81dda740df14191d784f',
   registro:   '43b9060eec8b819e8bddd54a7fd3307b',
+  movimientos:'43b9060eec8b81348732d06d739d44bc',
+  metricas:   '43b9060eec8b81dc99b5d3b88b4524bc',
 };
 const P = PropertiesService.getScriptProperties();
 const prop = (k, d) => P.getProperty(k) || d;
@@ -171,6 +173,7 @@ function onStripe(b) {
       'Este correo lo envía nuestro asistente de IA. / This email was sent by our AI assistant.');
     MailApp.sendEmail(prop('OPS_EMAIL'), 'NUEVA ALTA: ' + (cd.name || ''), 'Configurar agente en Retell y añadirlo a CLIENTS con overage=' + (extra === 'extra45') + '. Cliente Stripe: ' + o.customer);
   }
+  if (ev.type === 'invoice.paid' && o.amount_paid > 0) registrarPago_(o);
   if (ev.type === 'invoice.payment_failed') {
     MailApp.sendEmail(prop('OPS_EMAIL'), 'Pago fallido: ' + o.customer_email, 'Stripe reintentará solo (Smart Retries). Revisar si sigue fallando.');
   }
@@ -262,6 +265,70 @@ function informeSemanal() {
 function instalarTareas() {
   ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('informeSemanal').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(7).create();
+  ScriptApp.newTrigger('metricasSemanales').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(7).create();
+}
+
+/* ---------- Finanzas: cobros reales de Stripe -> "Finanzas – Movimientos" ----------
+ * Solo datos reales: el ingreso es lo cobrado y la comisión sale del balance_transaction de Stripe.
+ */
+function registrarPago_(inv) {
+  const ref = inv.id;
+  if (notionQuery(DB.movimientos, { property: 'Referencia', rich_text: { equals: ref } }).length) return; // ya registrado
+  const cli = inv.customer ? notionQuery(DB.clientes, { property: 'Stripe customer', rich_text: { equals: inv.customer } })[0] : null;
+  const rel = cli ? { relation: [{ id: cli.id }] } : undefined;
+  const lines = (inv.lines && inv.lines.data) || [];
+  const extra = lines.filter(l => !l.subscription && !l.price?.recurring).reduce((s, l) => s + l.amount, 0) / 100;
+  const total = inv.amount_paid / 100, cuando = new Date((inv.status_transitions?.paid_at || inv.created) * 1000);
+  const mk = (concepto, tipo, cat, monto, nota) => notionCreate(DB.movimientos, {
+    'Concepto': title(concepto), 'Fecha': date(cuando), 'Tipo': sel(tipo), 'Categoría': sel(cat),
+    'Monto': { number: Math.round(monto * 100) / 100 }, 'Cliente': rel, 'Origen': sel('Stripe automático'),
+    'Referencia': text(ref), 'Notas': nota ? text(nota) : undefined });
+  const nombre = inv.customer_name || inv.customer_email || inv.customer;
+  if (total - extra > 0) mk('Cuota mensual – ' + nombre, 'Ingreso', 'Suscripción', total - extra);
+  if (extra > 0) mk('Minutos extra – ' + nombre, 'Ingreso', 'Minutos extra', extra);
+  if (inv.charge) {
+    const ch = stripe('charges/' + inv.charge + '?expand[]=balance_transaction');
+    const fee = ch && ch.balance_transaction && ch.balance_transaction.fee;
+    if (fee) mk('Comisión Stripe – ' + nombre, 'Gasto', 'Comisiones Stripe', fee / 100, 'Real, de balance_transaction');
+  }
+  if (cli) {
+    const sub = lines.find(l => l.price?.recurring);
+    notion('pages/' + cli.id, 'patch', { properties: { 'Etapa': { status: { name: 'Pagando' } },
+      'MRR': sub ? { number: sub.amount / 100 } : undefined } });
+  }
+}
+
+/* ---------- Finanzas: métricas semanales -> "Finanzas – Métricas semanales" (lunes 7 AM) ---------- */
+function metricasSemanales() {
+  const now = new Date(), mes = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
+  const semana = new Date(now - 7 * 864e5).toISOString();
+  const num = (r, k) => (r.properties[k] && r.properties[k].number) || 0;
+  const selName = (r, k) => (r.properties[k] && r.properties[k].select || {}).name;
+  const movs = notionQuery(DB.movimientos, undefined);
+  const enMes = movs.filter(r => (r.properties['Fecha'].date || {}).start >= mes);
+  const sum = (rows, tipo, f) => rows.filter(r => selName(r, 'Tipo') === tipo && (!f || f(r))).reduce((s, r) => s + num(r, 'Monto'), 0);
+  const clientes = notionQuery(DB.clientes, undefined);
+  const etapa = r => (r.properties['Etapa'].status || {}).name;
+  const pagando = clientes.filter(r => etapa(r) === 'Pagando');
+  const nuevos = pagando.filter(r => r.created_time.slice(0, 10) >= mes).length;
+  const llamadasMes = notionQuery(DB.llamadas, { property: 'Fecha', date: { on_or_after: mes } });
+  const llamadasSem = llamadasMes.filter(r => (r.properties['Fecha'].date || {}).start >= semana);
+  const minMes = llamadasMes.reduce((s, r) => s + num(r, 'Minutos'), 0);
+  const minSem = llamadasSem.reduce((s, r) => s + num(r, 'Minutos'), 0);
+  const leads = notionQuery(DB.prospectos, { timestamp: 'created_time', created_time: { on_or_after: semana } })
+    .filter(r => selName(r, 'Fuente') === 'Inbound').length;
+  const r2 = x => Math.round(x * 100) / 100;
+  notionCreate(DB.metricas, {
+    'Semana': title('Semana del ' + Utilities.formatDate(now, 'America/Chicago', 'yyyy-MM-dd')), 'Fecha': date(now),
+    'Ingresos mes': { number: r2(sum(enMes, 'Ingreso')) }, 'Gastos mes': { number: r2(sum(enMes, 'Gasto')) },
+    'Costo voz est. mes': { number: r2(minMes * Number(prop('COSTO_MIN', '0.13'))) },
+    'MRR': { number: pagando.reduce((s, r) => s + num(r, 'MRR'), 0) }, 'Clientes pagando': { number: pagando.length },
+    'Pilotos activos': { number: clientes.filter(r => etapa(r) === 'Piloto activo').length }, 'Clientes nuevos mes': { number: nuevos },
+    'Gasto adquisición mes': { number: r2(sum(enMes, 'Gasto', r => r.properties['Es adquisición'].checkbox)) },
+    'Leads nuevos semana': { number: leads }, 'Llamadas semana': { number: llamadasSem.length }, 'Minutos semana': { number: r2(minSem) },
+    'Acumulado ingresos': { number: r2(sum(movs, 'Ingreso')) }, 'Acumulado gastos': { number: r2(sum(movs, 'Gasto')) },
+    'Notas': text('Costo de voz estimado a $' + prop('COSTO_MIN', '0.13') + '/min (incluye llamadas de prueba del demo).'),
+  });
 }
 
 /* ---------- Configuración inicial (ejecutar una vez desde el editor) ----------
@@ -298,7 +365,8 @@ function notionCreate(db, props) {
 }
 function notionQuery(db, filter) {
   let res = [], cursor;
-  do { const r = notion('databases/' + db + '/query', 'post', { filter, start_cursor: cursor, page_size: 100 });
+  do { const q = { start_cursor: cursor, page_size: 100 }; if (filter) q.filter = filter;
+       const r = notion('databases/' + db + '/query', 'post', q);
        res = res.concat(r.results); cursor = r.has_more ? r.next_cursor : null; } while (cursor);
   return res;
 }
