@@ -45,7 +45,12 @@ function doPost(e) {
     const c = CacheService.getScriptCache(), n = Number(c.get('form_n') || 0);
     if (n >= 30) return out({ ok: false, error: 'rate' });
     c.put('form_n', String(n + 1), 3600);
-  } else if ((e.parameter.k || '') !== prop('WEBHOOK_KEY', '__unset__')) return out({ ok: false }, 401);
+  } else if ((e.parameter.k || '') !== prop('WEBHOOK_KEY', '__unset__')) {
+    // Retell firma en cabeceras (Apps Script no las ve). Sin clave solo se aceptan llamadas de agentes nuestros.
+    const ag = body && body.call && body.call.agent_id;
+    const ok = src === 'retell' && ag && (knownAgents_().indexOf(ag) >= 0);
+    if (!ok) return out({ ok: false }, 401);
+  }
   try {
     if (src === 'retell') return out(onRetell(body));
     if (src === 'stripe') return out(onStripe(body));
@@ -334,4 +339,21 @@ function verUrlsWebhook() {
   Logger.log('Formulario: ' + base + '?src=form');
   Logger.log('Retell:     ' + base + '?k=' + k + '&src=retell');
   Logger.log('Stripe:     ' + base + '?k=' + k + '&src=stripe');
+}
+
+function knownAgents_() {
+  const demo = prop('DEMO_AGENTS', 'agent_326887c0b553af141fb22fe967').split(',').map(x => x.trim());
+  return demo.concat(Object.keys(JSON.parse(prop('CLIENTS', '{}'))));
+}
+
+/** Simula una llamada analizada del agente demo (sin HTTP) para probar email + Notion "Llamadas". */
+function probarRetell() {
+  const now = Date.now();
+  Logger.log(JSON.stringify(onRetell({ event: 'call_analyzed', call: {
+    call_id: 'PRUEBA_' + now, agent_id: 'agent_326887c0b553af141fb22fe967', from_number: '+12105550147',
+    start_timestamp: now - 125000, end_timestamp: now, duration_ms: 125000,
+    call_analysis: { custom_analysis_data: {
+      caller_name: 'PRUEBA John Martinez', callback_phone: '210-555-0147', service_address: '123 Culebra Rd, San Antonio, TX 78201',
+      problem: 'Gotera en el techo tras la tormenta', appointment_request: 'Martes por la mañana', is_urgent: true,
+      wants_human: false, is_spam: false, message_for_owner: '', resumen_para_el_dueno: 'PRUEBA: gotera urgente, pide visita el martes.' } } } })));
 }
