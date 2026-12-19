@@ -290,3 +290,10 @@ footer .legal{border-top:1px solid var(--line-d);padding-top:22px;display:flex;j
 .terms li{font-size:15px;color:var(--ink2)}
 @media(max-width:1020px){.inds.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:720px){.inds.four{grid-template-columns:minmax(0,1fr)}}
+
+/* single-page bilingual */
+html[lang=en] [data-l=es],html[lang=es] [data-l=en]{display:none!important}
+.langbtn{border:0;cursor:pointer}
+.panel-lang{background:none;text-align:left;font:600 16px var(--body);color:var(--ink);padding:12px 0;border-bottom:1px solid var(--line)}
+.flink{background:none;padding:0;font:inherit;color:#c4c9d1}
+.flink:hover{color:#fff}

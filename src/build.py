@@ -5,16 +5,21 @@ from content import INDUSTRIES, HOME_DEMO
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'src')
-SITE = "https://vargassantiagoalfonso-glitch.github.io/contesta-ai"
-BASE = "/contesta-ai"
+SITE = os.environ.get("SITE", "https://vargassantiagoalfonso-glitch.github.io/contesta-ai")
+BASE = os.environ.get("BASE", "/contesta-ai")
 TODAY = datetime.date.today().isoformat()
 EMAIL = "contestaia.oficial@gmail.com"
 E = html.escape
 IND = {i['key']: i for i in INDUSTRIES}
 
+SLUG_EN = {'privacidad':'privacy', **{i['slug']['es']: i['slug']['en'] for i in INDUSTRIES}}
 def url(lang, slug=''):
-    p = ('/es' if lang == 'es' else '') + ('/' + slug if slug else '') + '/'
-    return p
+    """One URL per page for both languages (language is switched in the page)."""
+    slug = SLUG_EN.get(slug, slug)
+    return ('/' + slug if slug else '') + '/'
+def old_es(slug=''):
+    return '/es' + ('/' + slug if slug else '') + '/'
+META, LDS, PARTS = {}, {}, {}
 def abs_url(path): return SITE + path
 def rel(path): return BASE + path
 
@@ -177,52 +182,63 @@ KICK_NAME = {'en':{'roofing':'roofers','plumbing':'plumbers','hvac':'HVAC compan
 
 # ---------- building blocks ----------
 def head(lang, title, desc, path, alt_path, ld, og_type='website'):
-    other = 'es' if lang == 'en' else 'en'
-    en_p, es_p = (path, alt_path) if lang == 'en' else (alt_path, path)
-    lds = ''.join('<script type="application/ld+json">' + json.dumps(x, ensure_ascii=False) + '</script>\n' for x in ld)
+    META.setdefault(path, {})[lang] = (title, desc)
+    if lang == 'en': LDS[path] = ld
+    return ''
+
+def real_head(path, noindex=False):
+    m = META[path]; t, d = m['en']
+    lds = ''.join('<script type="application/ld+json">' + json.dumps(x, ensure_ascii=False) + '</script>\n' for x in LDS.get(path, []))
+    meta = json.dumps({l: {'t': v[0], 'd': v[1]} for l, v in m.items()}, ensure_ascii=False).replace('</', '<\\/')
     return f'''<!doctype html>
-<html lang="{lang}" class="no-js">
+<html lang="en" class="no-js">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{E(title)}</title>
-<meta name="description" content="{E(desc)}">
-<link rel="canonical" href="{abs_url(path)}">
-<link rel="alternate" hreflang="en" href="{abs_url(en_p)}">
-<link rel="alternate" hreflang="es" href="{abs_url(es_p)}">
-<link rel="alternate" hreflang="x-default" href="{abs_url(en_p)}">
+<script>try{{var q=new URLSearchParams(location.search).get('lang'),s=localStorage.getItem('ca_lang'),n=(navigator.language||'').slice(0,2).toLowerCase(),l=q||s||(n==='es'?'es':'en');if(l==='es'||l==='en'){{document.documentElement.lang=l;if(q)localStorage.setItem('ca_lang',q)}}}}catch(e){{}}</script>
+<title>{E(t)}</title>
+<meta name="description" content="{E(d)}">
+{'<meta name="robots" content="noindex">' if noindex else f'<link rel="canonical" href="{abs_url(path)}">'}
 <meta name="theme-color" content="#14171b">
-<meta property="og:type" content="{og_type}">
+<meta property="og:type" content="website">
 <meta property="og:site_name" content="Contesta AI">
-<meta property="og:title" content="{E(title)}">
-<meta property="og:description" content="{E(desc)}">
+<meta property="og:title" content="{E(t)}">
+<meta property="og:description" content="{E(d)}">
 <meta property="og:url" content="{abs_url(path)}">
-<meta property="og:image" content="{SITE}/assets/og-{lang}.png">
-<meta property="og:locale" content="{'es_US' if lang=='es' else 'en_US'}">
+<meta property="og:image" content="{SITE}/assets/og-en.png">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="es_US">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{FAVICON}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{BASE}/assets/site.css?v={TODAY}">
+<script type="application/json" id="pagemeta">{meta}</script>
 {lds}</head>
 <body>
 '''
 
 def nav(lang, alt_path, home_prefix):
-    s = S[lang]
-    links = ''.join(f'<a href="{home_prefix}#{a}">{E(t)}</a>' for a, t in s['nav'])
-    return f'''<a class="skip" href="#main">{s['skip']}</a>
-<div class="langbar" id="langbar">{s['langbar']} <a href="{rel(alt_path)}" hreflang="{'es' if lang=='en' else 'en'}">{s['langbar_link']}</a><button type="button" aria-label="Close">×</button></div>
+    return ''
+
+def real_nav(home_prefix):
+    links = ''
+    for lang in ('en', 'es'):
+        sfx = '-es' if lang == 'es' else ''
+        links += ''.join(f'<a data-l="{lang}" href="{home_prefix}#{a}{sfx}">{E(t)}</a>' for a, t in S[lang]['nav'])
+    lb = '<span data-l="en">Español</span><span data-l="es">English</span>'
+    cta = f'<a class="btn sig" data-l="en" href="{home_prefix}#join">{S["en"]["cta"]}</a><a class="btn sig" data-l="es" href="{home_prefix}#join-es">{S["es"]["cta"]}</a>'
+    return f'''<a class="skip" href="#top">Skip to content</a>
 <nav class="top" aria-label="Main">
  <div class="wrap">
-  <a class="brand" href="{rel(url(lang))}">{MARK}Contesta AI</a>
+  <a class="brand" href="{rel('/')}">{MARK}Contesta AI</a>
   <div class="links">{links}</div>
-  <a class="langlink" href="{rel(alt_path)}" hreflang="{'es' if lang=='en' else 'en'}">{s['other']}</a>
-  <a class="btn sig" href="{home_prefix}#join">{s['cta']}</a>
-  <button class="menu" id="menu" type="button" aria-expanded="false" aria-label="{s['menu']}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#121417" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <button class="langlink langbtn" type="button" aria-label="Switch language / Cambiar idioma">{lb}</button>
+  {cta}
+  <button class="menu" id="menu" type="button" aria-expanded="false" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#121417" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
  </div>
- <div class="panel">{links}<a href="{rel(alt_path)}">{s['other']}</a><a class="btn sig" href="{home_prefix}#join">{s['cta']}</a></div>
+ <div class="panel">{links}<button class="langbtn panel-lang" type="button">{lb}</button>{cta}</div>
 </nav>
 '''
 
@@ -302,23 +318,23 @@ def pricing_block(lang, home_prefix=''):
 '''
 
 def footer(lang):
+    return ''
+
+def footer_html(lang):
     s = S[lang]
     pre = rel(url(lang))
     prod = ''.join(f'<li><a href="{pre}#{a}">{E(t)}</a></li>' for a, t in s['nav'])
     inds = ''.join(f'<li><a href="{rel(url(lang, i["slug"][lang]))}">{E(i["name"][lang])}</a></li>' for i in INDUSTRIES)
     alt = url('es' if lang == 'en' else 'en')
-    return f'''<footer><div class="wrap">
+    return f'''<footer data-l="{lang}"><div class="wrap">
  <div class="cols">
   <div><a class="brand" href="{pre}">{MARK}Contesta AI</a><p>{s['footer_tag']}</p></div>
   <div><b>{s['f_product']}</b><ul>{prod}</ul></div>
   <div><b>{s['f_ind']}</b><ul>{inds}</ul></div>
-  <div><b>{s['f_co']}</b><ul><li><a href="mailto:{EMAIL}">{s['contact']}</a></li><li><a href="{rel(url(lang, 'privacy' if lang=='en' else 'privacidad'))}">{s['privacy']}</a></li><li><a href="{rel(alt)}">{s['other']}</a></li></ul></div>
+  <div><b>{s['f_co']}</b><ul><li><a href="mailto:{EMAIL}">{s['contact']}</a></li><li><a href="{rel(url(lang, 'privacy' if lang=='en' else 'privacidad'))}">{s['privacy']}</a></li><li><button type="button" class="langbtn flink">{s['other']}</button></li></ul></div>
  </div>
  <div class="legal"><span>© {datetime.date.today().year} {s['rights']}</span><a href="mailto:{EMAIL}">{EMAIL}</a></div>
 </div></footer>
-<script src="{BASE}/assets/site.js?v={TODAY}" defer></script>
-</body>
-</html>
 '''
 
 def ld_org():
@@ -339,10 +355,31 @@ def ld_crumbs(lang, name, path):
         {"@type":"ListItem","position":1,"name":PAGE_IND[lang]['home'],"item":abs_url(url(lang))},
         {"@type":"ListItem","position":2,"name":name,"item":abs_url(path)}]}
 
-def write(path, content):
+def write(path, content, lang=None):
+    PARTS.setdefault(path, {})[lang] = content
+
+def out_file(path, content):
     fp = os.path.join(ROOT, path.strip('/'), 'index.html') if path.endswith('/') else os.path.join(ROOT, path.strip('/'))
     os.makedirs(os.path.dirname(fp), exist_ok=True)
     open(fp, 'w', encoding='utf-8').write(content)
+
+import re
+def es_ids(h):
+    h = re.sub(r' id="([^"]+)"', r' id="\1-es"', h)
+    h = re.sub(r'href="([^"#]*)#([\w-]+)"', r'href="\1#\2-es"', h)
+    return h
+
+def assemble(path, home_prefix):
+    en, es = PARTS[path]['en'], PARTS[path]['es']
+    en = en.replace('<main id="main">', '<main data-l="en" id="top">', 1)
+    es = es_ids(es.replace('<main id="main">', '<main data-l="es">', 1))
+    doc = real_head(path) + real_nav(home_prefix) + en + es + footer_html('en') + es_ids(footer_html('es'))
+    doc += f'<script src="{BASE}/assets/site.js?v={TODAY}" defer></script>\n</body>\n</html>\n'
+    out_file(path, doc)
+
+def redirect(old, new):
+    target = BASE + new + '?lang=es'
+    out_file(old, f'<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Contesta AI</title><meta name="robots" content="noindex"><link rel="canonical" href="{abs_url(new)}"><meta http-equiv="refresh" content="0; url={target}"><script>location.replace({json.dumps(target)}+location.hash)</script></head><body><a href="{target}">Contesta AI</a></body></html>\n')
 
 # ---------- pages ----------
 def home(lang):
@@ -409,7 +446,7 @@ def home(lang):
 </main>
 '''
     out += footer(lang)
-    write(path, out)
+    write(path, out, lang)
 
 def industry(lang, ind):
     pi = PAGE_IND[lang]; path = url(lang, ind['slug'][lang]); other = 'es' if lang == 'en' else 'en'
@@ -454,7 +491,7 @@ def industry(lang, ind):
 </main>
 '''
     out += footer(lang)
-    write(path, out)
+    write(path, out, lang)
 
 PRIV = {
 'en': ('Privacy policy','How Contesta AI handles the information you send us and the calls we answer for our clients.',
@@ -479,66 +516,26 @@ def privacy(lang):
     out = head(lang, t + ' | Contesta AI', d, path, alt, [ld_org()]) + nav(lang, alt, rel(url(lang)))
     out += f'<main id="main"><section class="hero"><div class="wrap" style="display:block"><div class="prose"><div class="kicker">Contesta AI</div><h1 style="font-size:clamp(36px,4.6vw,60px)">{E(t)}</h1><p class="lead">{E(d)}</p>{body}<p style="color:var(--mute);font-size:14px">{"Last updated" if lang=="en" else "Última actualización"}: {TODAY}</p></div></div></section></main>\n'
     out += footer(lang)
-    write(path, out)
+    write(path, out, lang)
 
 def notfound():
-    out = head('en', 'Page not found | Contesta AI', 'This page does not exist.', '/404.html', '/404.html', []).replace('<link rel="canonical"', '<meta name="robots" content="noindex"><link rel="canonical"')
-    out += nav('en', url('es'), rel('/'))
-    out += f'<main id="main"><section class="hero"><div class="wrap" style="display:block"><div class="kicker">404</div><h1>This line is busy.<br><span class="soft" style="color:#9a9fa7">The page doesn\'t exist.</span></h1><p class="lead">Esta página no existe.</p><div class="cta"><a class="btn sig" href="{rel("/")}">Go to home {ARROW}</a><a class="btn line" href="{rel("/es/")}">Ir al inicio</a></div></div></section></main>\n'
-    out += footer('en')
-    open(os.path.join(ROOT, '404.html'), 'w', encoding='utf-8').write(out)
+    META['/404.html'] = {'en': ('Page not found | Contesta AI', 'This page does not exist.'), 'es': ('Página no encontrada | Contesta AI', 'Esta página no existe.')}
+    body = lambda l: (f'<main data-l="{l}"' + (' id="top"' if l == 'en' else '') + '><section class="hero"><div class="wrap" style="display:block"><div class="kicker">404</div>'
+        + ('<h1>This line is busy.<br><span class="soft" style="color:#9a9fa7">The page doesn\'t exist.</span></h1>' if l == 'en' else '<h1>Esta línea está ocupada.<br><span class="soft" style="color:#9a9fa7">La página no existe.</span></h1>')
+        + f'<div class="cta"><a class="btn sig" href="{rel("/")}">' + ('Go to home' if l == 'en' else 'Ir al inicio') + f' {ARROW}</a></div></div></section></main>\n')
+    doc = real_head('/404.html', noindex=True) + real_nav(rel('/')) + body('en') + body('es') + footer_html('en') + footer_html('es')
+    doc += f'<script src="{BASE}/assets/site.js?v={TODAY}" defer></script>\n</body>\n</html>\n'
+    open(os.path.join(ROOT, '404.html'), 'w', encoding='utf-8').write(doc)
 
 def extras():
-    urls = []
-    for lang in ('en', 'es'):
-        o = 'es' if lang == 'en' else 'en'
-        urls.append((url(lang), url(o), '1.0'))
-        for i in INDUSTRIES:
-            urls.append((url(lang, i['slug'][lang]), url(o, i['slug'][o]), '0.9' if i.get('featured') else '0.7'))
-        urls.append((url(lang, 'privacy' if lang == 'en' else 'privacidad'), url(o, 'privacidad' if lang == 'en' else 'privacy'), '0.2'))
-    sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">']
-    for p, a, pr in urls:
-        lang = 'es' if p.startswith('/es/') else 'en'
-        en_p, es_p = (p, a) if lang == 'en' else (a, p)
-        sm.append(f' <url><loc>{abs_url(p)}</loc><lastmod>{TODAY}</lastmod><priority>{pr}</priority>'
-                  f'<xhtml:link rel="alternate" hreflang="en" href="{abs_url(en_p)}"/><xhtml:link rel="alternate" hreflang="es" href="{abs_url(es_p)}"/></url>')
+    urls = [(url('en'), '1.0')] + [(url('en', i['slug']['en']), '0.9' if i.get('featured') else '0.7') for i in INDUSTRIES] + [(url('en', 'privacy'), '0.2')]
+    sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    sm += [f' <url><loc>{abs_url(p)}</loc><lastmod>{TODAY}</lastmod><priority>{pr}</priority></url>' for p, pr in urls]
     sm.append('</urlset>')
     open(os.path.join(ROOT, 'sitemap.xml'), 'w').write('\n'.join(sm) + '\n')
     open(os.path.join(ROOT, 'robots.txt'), 'w').write(f'User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n')
-    ind_lines = '\n'.join(f'- [{i["name"]["en"]}]({abs_url(url("en", i["slug"]["en"]))}) / [{i["name"]["es"]}]({abs_url(url("es", i["slug"]["es"]))}): {i["desc"]["en"]}' for i in INDUSTRIES)
-    llms = f'''# Contesta AI
-
-> Contesta AI is a bilingual (English/Spanish) AI voice receptionist for U.S. home-service businesses: roofers, plumbers, HVAC companies and Hispanic-owned contractors, plus electricians, cleaning companies and auto shops. It answers calls 24/7, detects the caller's language from the first words, switches language mid-call, understands Spanglish, flags urgent calls and captures job details and appointment requests.
-
-## What it does today
-- Answers every call 24/7, several at once
-- Detects English or Spanish automatically (no menus) and switches mid-call; understands Spanglish; tested with Mexican, Puerto Rican and Dominican Spanish
-- Takes the caller's name, number, address and reason for calling
-- Recognizes urgent calls (active leaks, flooding, no cooling or heating) and marks them as priority
-- Takes appointment requests (day plus morning or afternoon); the business confirms the exact time
-- Answers basic questions (hours, service area, services) with the business's real information; never quotes prices
-- Takes messages, appointment changes and cancellations; when a caller asks for a person, explains the owner will call back
-- Screens out spam and sales calls
-- Tells callers the call is recorded; logs every call with organized details and a summary (in Spanish for Spanish-speaking owners)
-- Says it is an AI if asked; never pretends to be a person
-
-## Not available yet
-- Text summary to the owner after each call (coming soon)
-- Live call transfer, instant alerts to the on-call tech, and direct calendar booking
-
-## Pricing
-- Founders offer (first 5 businesses): 30 days or 150 minutes free, no credit card
-- Then $197/month with 400 minutes included, month to month, setup included
-- Extra minutes $0.30 each; usage alerts at 75% and 90% of monthly minutes
-
-## Pages
-- [Home (English)]({SITE}/) · [Inicio (español)]({SITE}/es/)
-{ind_lines}
-- [Privacy]({SITE}/privacy/)
-
-## Contact
-- {EMAIL}
-'''
+    ind_lines = '\n'.join(f'- [{i["name"]["en"]} / {i["name"]["es"]}]({abs_url(url("en", i["slug"]["en"]))}): {i["desc"]["en"]}' for i in INDUSTRIES)
+    llms = open(os.path.join(SRC, 'llms.tpl.md')).read().format(SITE=SITE, EMAIL=EMAIL, IND=ind_lines)
     open(os.path.join(ROOT, 'llms.txt'), 'w').write(llms)
 
 def assets():
@@ -551,5 +548,13 @@ if __name__ == '__main__':
     for lang in ('en', 'es'):
         home(lang); privacy(lang)
         for i in INDUSTRIES: industry(lang, i)
+    assemble(url('en'), '')
+    assemble(url('en', 'privacy'), rel('/'))
+    for i in INDUSTRIES: assemble(url('en', i['slug']['en']), rel('/'))
+    # old Spanish URLs keep working
+    shutil.rmtree(os.path.join(ROOT, 'es'), ignore_errors=True)
+    redirect(old_es(), url('en'))
+    redirect(old_es('privacidad'), url('en', 'privacy'))
+    for i in INDUSTRIES: redirect(old_es(i['slug']['es']), url('en', i['slug']['en']))
     notfound(); extras()
-    print('built')
+    print('built', SITE)

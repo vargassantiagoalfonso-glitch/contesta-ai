@@ -1,0 +1,32 @@
+# Contesta AI
+
+> Contesta AI is a bilingual (English/Spanish) AI voice receptionist for U.S. home-service businesses: roofers, plumbers, HVAC companies and Hispanic-owned contractors, plus electricians, cleaning companies and auto shops. It answers calls 24/7, detects the caller's language from the first words, switches language mid-call, understands Spanglish, flags urgent calls and captures job details and appointment requests. The website is available in English and Spanish on the same pages (language switch at the top).
+
+## What it does today
+- Answers every call 24/7, several at once
+- Detects English or Spanish automatically (no menus) and switches mid-call; understands Spanglish; tested with Mexican, Puerto Rican and Dominican Spanish
+- Takes the caller's name, number, address and reason for calling
+- Recognizes urgent calls (active leaks, flooding, no cooling or heating) and marks them as priority
+- Takes appointment requests (day plus morning or afternoon); the business confirms the exact time
+- Answers basic questions (hours, service area, services) with the business's real information; never quotes prices
+- Takes messages, appointment changes and cancellations; when a caller asks for a person, explains the owner will call back
+- Screens out spam and sales calls
+- Tells callers the call is recorded; logs every call with organized details and a summary (in Spanish for Spanish-speaking owners)
+- Says it is an AI if asked; never pretends to be a person
+
+## Not available yet
+- Text summary to the owner after each call (coming soon)
+- Live call transfer, instant alerts to the on-call tech, and direct calendar booking
+
+## Pricing
+- Founders offer (first 5 businesses): 30 days or 150 minutes free, no credit card
+- Then $197/month with 400 minutes included, month to month, setup included
+- Extra minutes $0.30 each; usage alerts at 75% and 90% of monthly minutes
+
+## Pages
+- [Home]({SITE}/)
+{IND}
+- [Privacy]({SITE}/privacy/)
+
+## Contact
+- {EMAIL}

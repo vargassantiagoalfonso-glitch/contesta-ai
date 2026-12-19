@@ -3,12 +3,10 @@
 const CONFIG = {
   FORM_ENDPOINT: "https://script.google.com/macros/s/AKfycbylcZ3aVF-BxWMHVNE8yelEd1P9G0pw9lxDATqRCpXrFXZrhHb2N8m8d-hEpXqdZrwa_g/exec?src=form"
 };
-const $ = id => document.getElementById(id);
-const L = document.documentElement.lang === 'es' ? 'es' : 'en';
-const T = {
+const TT = {
   es:{caller:'Cliente',detected:'Detectado',es:'Español',en:'Inglés',sent:'¡Gracias! Recibimos sus datos y le escribimos en menos de 24 horas.',pending:'¡Gracias! Estamos activando el formulario en estos días. Vuelva a intentarlo muy pronto.',err:'Algo salió mal. Inténtelo de nuevo en un momento.',invalid:'Complete los campos marcados, por favor.'},
   en:{caller:'Caller',detected:'Detected',es:'Spanish',en:'English',sent:'Thanks! We got your details and will reach out within 24 hours.',pending:'Thanks! We are switching the form on right now. Please check back shortly.',err:'Something went wrong. Please try again in a moment.',invalid:'Please fill in the required fields.'}
-}[L];
+};
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 document.documentElement.classList.remove('no-js');
 
@@ -16,26 +14,41 @@ document.documentElement.classList.remove('no-js');
 const nav = document.querySelector('nav.top');
 const onScroll = () => nav.classList.toggle('solid', scrollY > 16);
 onScroll(); addEventListener('scroll', onScroll, {passive:true});
-const menu = $('menu');
+const menu = document.getElementById('menu');
 if (menu) menu.addEventListener('click', () => {
   const open = nav.classList.toggle('open');
   menu.setAttribute('aria-expanded', open);
 });
 document.querySelectorAll('.panel a').forEach(a => a.addEventListener('click', () => {nav.classList.remove('open'); menu.setAttribute('aria-expanded', false)}));
 
-/* language suggestion bar */
-const bar = $('langbar');
-if (bar) {
-  let dismissed = false; try { dismissed = localStorage.getItem('ca_langbar') === '1' } catch(_) {}
-  const pref = (navigator.language || '').toLowerCase().slice(0,2);
-  if (!dismissed && pref && pref !== L && (pref === 'es' || pref === 'en')) { bar.classList.add('show'); document.body.classList.add('hasbar') }
-  bar.querySelector('button').addEventListener('click', () => { bar.classList.remove('show'); document.body.classList.remove('hasbar'); try { localStorage.setItem('ca_langbar','1') } catch(_) {} });
-}
+/* language switch: one page, both languages */
+const html = document.documentElement;
+let meta = {}; try { meta = JSON.parse(document.getElementById('pagemeta').textContent) } catch(_) {}
+const setLang = (l, save) => {
+  html.lang = l;
+  if (meta[l]) { document.title = meta[l].t; const d = document.querySelector('meta[name=description]'); if (d) d.setAttribute('content', meta[l].d) }
+  if (save) try { localStorage.setItem('ca_lang', l) } catch(_) {}
+};
+setLang(html.lang === 'es' ? 'es' : 'en', false);
+document.querySelectorAll('.langbtn').forEach(b => b.addEventListener('click', () => {
+  setLang(html.lang === 'es' ? 'en' : 'es', true);
+  nav.classList.remove('open'); if (menu) menu.setAttribute('aria-expanded', false);
+}));
+/* anchors: #join in Spanish means #join-es */
+const fixHash = () => {
+  const h = location.hash.slice(1); if (!h) return;
+  const want = html.lang === 'es' ? (h.endsWith('-es') ? h : h + '-es') : h.replace(/-es$/, '');
+  const el = document.getElementById(want); if (el && want !== h) el.scrollIntoView();
+};
+addEventListener('load', fixHash); addEventListener('hashchange', fixHash);
 
 /* reveal */
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target) } }), {threshold:.15, rootMargin:'0px 0px -6% 0px'});
 document.querySelectorAll('.rv,[data-seq]').forEach(e => io.observe(e));
 
+document.querySelectorAll('main[data-l]').forEach(root => {
+const L = root.dataset.l === 'es' ? 'es' : 'en', SFX = L === 'es' ? '-es' : '', T = TT[L];
+const $ = id => document.getElementById(id + SFX);
 /* live call demo */
 const dataEl = $('calls');
 if (dataEl) {
@@ -119,5 +132,7 @@ if (f) f.addEventListener('submit', async e => {
     if (j.ok === false) throw 0;
     ok.textContent = T.sent; ok.classList.add('good'); f.reset();
   } catch(_) { ok.textContent = T.err }
+});
+
 });
 }
