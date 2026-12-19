@@ -1,7 +1,7 @@
 /* Contesta AI · site script (plain, no build step needed for this file) */
 {
 const CONFIG = {
-  FORM_ENDPOINT: "https://formsubmit.co/ajax/contestaia.oficial@gmail.com"
+  FORM_ENDPOINT: ""   // Google Apps Script web app URL (…/exec?k=KEY&src=form)
 };
 const $ = id => document.getElementById(id);
 const L = document.documentElement.lang === 'es' ? 'es' : 'en';
@@ -109,9 +109,14 @@ if (f) f.addEventListener('submit', async e => {
   if (!CONFIG.FORM_ENDPOINT) { ok.textContent = T.pending; return }
   try {
     const data = Object.fromEntries(new FormData(f)); delete data._honey;
-    data.lang = L; data.page = location.pathname; data._subject = 'Contesta AI lead: ' + (data.business || data.name); data._template = 'table';
-    const r = await fetch(CONFIG.FORM_ENDPOINT, {method:'POST', headers:{'Content-Type':'application/json', Accept:'application/json'}, body:JSON.stringify(data)});
+    data.lang = L; data.page = location.pathname; data.sent_at = new Date().toISOString();
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 15000);
+    // text/plain keeps it a "simple" request (no CORS preflight), which Apps Script requires
+    const r = await fetch(CONFIG.FORM_ENDPOINT, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(data), signal:ctl.signal});
+    clearTimeout(tm);
     if (!r.ok) throw 0;
+    let j = {}; try { j = await r.json() } catch(_) {}
+    if (j.ok === false) throw 0;
     ok.textContent = T.sent; ok.classList.add('good'); f.reset();
   } catch(_) { ok.textContent = T.err }
 });
