@@ -31,6 +31,9 @@ IC = {
  'urgent': ic('<path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17.5v.01"/>'),
  'cal': ic('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
  'faq': ic('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'),
+ 'msg': ic('<path d="M4 4h16v12H8l-4 4z"/><path d="M8 9h8M8 12h5"/>'),
+ 'spam': ic('<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>'),
+ 'log': ic('<path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/>'),
  'sms': ic('<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 18h4"/>'),
 }
 MARK = '<span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>'
@@ -85,7 +88,7 @@ GEN_FAQ = {
  ("Does it understand Spanglish and different accents?","Yes. It handles callers who mix English and Spanish, and we test it with Mexican, Puerto Rican and Dominican Spanish."),
  ("Do I need a new phone number?","No. You keep your number and forward calls to your Contesta line, either all calls or only the ones you can't answer."),
  ("Can it book jobs directly on my calendar?","Not yet. Today it takes the appointment request with the day and morning or afternoon, and your office confirms the exact time."),
- ("Can it transfer urgent calls to my cell?","Not yet. Today it marks urgent calls as priority so you know which ones to return first."),
+ ("Can it transfer urgent calls to my cell?","Not yet. Today it marks urgent calls as priority, and if a caller asks for a person it explains that you'll call back and takes the message."),
  ("Does it give prices?","No. It never quotes prices. It collects the details you need to quote the job yourself."),
  ("What happens after 400 minutes?","Extra minutes are $0.30 each. We alert you at 75% and 90% of your minutes so there are no surprises."),
  ("Is it only for roofers, plumbers and HVAC?","Those are our focus, along with Hispanic-owned contractors. It also works for electricians, cleaning companies, auto shops and other local service businesses."),
@@ -96,7 +99,7 @@ GEN_FAQ = {
  ("¿Entiende Spanglish y distintos acentos?","Sí. Atiende a clientes que mezclan inglés y español, y lo probamos con español de México, Puerto Rico y República Dominicana."),
  ("¿Necesito un número nuevo?","No. Conservas tu número y desvías las llamadas a tu línea de Contesta: todas, o solo las que no alcanzas a contestar."),
  ("¿Puede agendar trabajos directo en mi calendario?","Todavía no. Hoy toma la solicitud de cita con el día y si es en la mañana o en la tarde, y tu oficina confirma la hora exacta."),
- ("¿Puede pasarme las llamadas urgentes a mi celular?","Todavía no. Hoy marca las llamadas urgentes como prioridad para que sepas cuáles devolver primero."),
+ ("¿Puede pasarme las llamadas urgentes a mi celular?","Todavía no. Hoy marca las llamadas urgentes como prioridad y, si alguien pide hablar con una persona, explica que le devolverás la llamada y toma el recado."),
  ("¿Da precios?","No. Nunca da precios. Junta los datos que necesitas para cotizar tú el trabajo."),
  ("¿Qué pasa después de los 400 minutos?","Cada minuto extra cuesta $0.30. Te avisamos al 75 % y al 90 % de tus minutos para que no haya sorpresas."),
  ("¿Es solo para techos, plomería y aire acondicionado?","Esos son nuestro enfoque, junto con los contratistas hispanos. También funciona para electricistas, empresas de limpieza, talleres mecánicos y otros negocios de servicios."),
@@ -122,11 +125,11 @@ HOME = {
   kicker='Bilingual AI receptionist for home services', h1=['Every call answered.','In English or Spanish.'],
   lead="Contesta AI picks up 24/7, detects the caller's language from the first words and switches mid-call if they do. You get the job details, not a voicemail.",
   cta2='Watch a sample call', assure=['No credit card','No contract','Set up for you'],
-  strip=['Answers 24/7','English · Español · Spanglish','Takes several calls at once','Never quotes prices','Says it\'s an AI if asked'],
+  strip=['Answers 24/7','English · Español · Spanglish','Screens out spam calls','Never quotes prices','Says it\'s an AI if asked'],
   how_k='How it works', how_h=['Live in days.','No tech work on your side.'], how_lead='We handle the setup. You keep your number and your routine.',
   steps=[('We set it up','We write your receptionist\'s script with your services, service area, hours and what counts as an emergency.','Day 1'),('Forward your calls','Send all calls, or only the ones you miss, to your Contesta line. Your customers dial the same number as always.','Day 2'),('Get the job details','Each call is saved with the caller\'s name, number, address, the reason for the call and how urgent it is.','Every call')],
   feat_k='What it does today', feat_h=['Built for bilingual calls.','Nothing we can\'t deliver.'], feat_lead='These are the things it does on live calls today. Anything still in progress is marked.',
-  feats=[('lang','Detects the language by itself','English or Spanish from the caller\'s first words. No menus.',''),('switch','Switches mid-call','Understands Spanglish and keeps every detail when the caller changes language.',''),('urgent','Knows what can\'t wait','Asks the right questions and marks leaks, floods, no-cool and no-heat calls as urgent.',''),('cal','Takes appointment requests','Day plus morning or afternoon. Your office confirms the exact time.',''),('faq','Answers the basics','Hours, service area and services. It never quotes prices.',''),('sms','Text summary after each call','A short summary of each call, sent to your phone.','Coming soon')],
+  feats=[('lang','Detects the language by itself','English or Spanish from the caller\'s first words. No menus.',''),('switch','Switches mid-call','Understands Spanglish and keeps every detail when the caller changes language.',''),('urgent','Knows what can\'t wait','Asks the right questions and marks leaks, floods, no-cool and no-heat calls as urgent.',''),('cal','Takes appointment requests','New visits, changes and cancellations: day plus morning or afternoon. Your office confirms the time.',''),('msg','Takes messages for you','Suppliers, invoices, jobs in progress. If someone asks for a person, it says you\'ll call back and takes the message.',''),('faq','Answers the basics','Hours, service area and services, using only your real information. It never quotes prices.',''),('spam','Screens out spam','Marketing, SEO and loan pitches get a polite goodbye, not your time.',''),('log','Every call, organized','Name, number, address, the problem, urgent or not, with a short summary, in Spanish if you prefer.',''),('sms','Summary sent to your phone','That summary delivered by text or email right after each call.','Coming soon')],
   ind_k='Industries', ind_h=['Made for the trades','that miss calls on the job.'], ind_lead='We start where a missed call costs the most. It works for any local service business.',
   also='Also for', more='See how it works',
   cmp_k='Compare', cmp_h=['Contesta AI vs.','the usual options.'],
@@ -144,11 +147,11 @@ HOME = {
   kicker='Recepcionista con IA bilingüe para servicios del hogar', h1=['Cada llamada contestada.','En inglés o en español.'],
   lead='Contesta AI atiende 24/7, detecta el idioma del cliente desde las primeras palabras y cambia a mitad de llamada si el cliente cambia. Tú recibes los datos del trabajo, no un buzón de voz.',
   cta2='Ver una llamada de ejemplo', assure=['Sin tarjeta','Sin contrato','Te lo dejamos listo'],
-  strip=['Contesta 24/7','English · Español · Spanglish','Atiende varias llamadas a la vez','Nunca da precios','Dice que es IA si le preguntan'],
+  strip=['Contesta 24/7','English · Español · Spanglish','Filtra llamadas de spam','Nunca da precios','Dice que es IA si le preguntan'],
   how_k='Cómo funciona', how_h=['Funcionando en días.','Sin trabajo técnico de tu parte.'], how_lead='Nosotros hacemos la configuración. Tú conservas tu número y tu rutina.',
   steps=[('Lo configuramos','Escribimos el guion de tu recepcionista con tus servicios, zona de trabajo, horario y qué cuenta como emergencia.','Día 1'),('Desvías tus llamadas','Mandas todas las llamadas, o solo las que no contestas, a tu línea de Contesta. Tus clientes marcan el mismo número de siempre.','Día 2'),('Recibes los datos del trabajo','Cada llamada queda guardada con el nombre, teléfono y dirección del cliente, el motivo de la llamada y qué tan urgente es.','Cada llamada')],
   feat_k='Lo que hace hoy', feat_h=['Hecha para llamadas bilingües.','Nada que no podamos cumplir.'], feat_lead='Esto es lo que hace hoy en llamadas reales. Lo que todavía estamos terminando está marcado.',
-  feats=[('lang','Detecta el idioma sola','Inglés o español desde las primeras palabras del cliente. Sin menús.',''),('switch','Cambia a mitad de llamada','Entiende Spanglish y conserva cada dato cuando el cliente cambia de idioma.',''),('urgent','Sabe qué no puede esperar','Hace las preguntas correctas y marca como urgentes goteras, inundaciones y equipos sin aire o sin calefacción.',''),('cal','Toma solicitudes de cita','Día y si es en la mañana o en la tarde. Tu oficina confirma la hora exacta.',''),('faq','Responde lo básico','Horario, zona de servicio y servicios. Nunca da precios.',''),('sms','Resumen por mensaje después de cada llamada','Un resumen corto de cada llamada, directo a tu teléfono.','Muy pronto')],
+  feats=[('lang','Detecta el idioma sola','Inglés o español desde las primeras palabras del cliente. Sin menús.',''),('switch','Cambia a mitad de llamada','Entiende Spanglish y conserva cada dato cuando el cliente cambia de idioma.',''),('urgent','Sabe qué no puede esperar','Hace las preguntas correctas y marca como urgentes goteras, inundaciones y equipos sin aire o sin calefacción.',''),('cal','Toma solicitudes de cita','Citas nuevas, cambios y cancelaciones: día y si es en la mañana o en la tarde. Tu oficina confirma la hora.',''),('msg','Toma recados para ti','Proveedores, facturas, trabajos en curso. Si piden hablar con una persona, explica que le devuelves la llamada y toma el recado.',''),('faq','Responde lo básico','Horario, zona de servicio y servicios, solo con tu información real. Nunca da precios.',''),('spam','Filtra el spam','Marketing, SEO y préstamos reciben un adiós amable, no tu tiempo.',''),('log','Cada llamada, ordenada','Nombre, teléfono, dirección, el problema, si es urgente o no, con un resumen corto en español.',''),('sms','Resumen directo a tu teléfono','Ese resumen enviado por mensaje o email al terminar cada llamada.','Muy pronto')],
   ind_k='Industrias', ind_h=['Hecha para oficios','que pierden llamadas en plena obra.'], ind_lead='Empezamos donde una llamada perdida cuesta más. Funciona para cualquier negocio de servicios.',
   also='También para', more='Ver cómo funciona',
   cmp_k='Compara', cmp_h=['Contesta AI frente a','las opciones de siempre.'],
@@ -457,14 +460,14 @@ PRIV = {
  [('What we collect','When you fill out our form we receive your name, business name, phone, email, trade, state and message. When we answer calls for a client business, the call audio, transcript and the details the caller gives are processed so we can deliver the message to that business.'),
   ('How we use it','Only to contact you about Contesta AI, to set up and run the service, and to improve the quality of the receptionist. We do not sell your information.'),
   ('Who processes it','We use trusted providers to run the service, including our voice AI platform and email provider. They process data only on our behalf.'),
-  ('AI disclosure','Calls are answered by an AI receptionist. If a caller asks, it says so.'),
+  ('AI disclosure and recording','Calls are answered by an AI receptionist. If a caller asks, it says so. Callers are told at the start that the call is recorded.'),
   ('Your choices','You can ask us to see, correct or delete your information at any time by writing to '+EMAIL+'.'),
   ('Updates','We may update this policy as the service grows. The date below shows the latest version.')]),
 'es': ('Política de privacidad','Cómo maneja Contesta AI la información que nos envías y las llamadas que atendemos para nuestros clientes.',
  [('Qué recopilamos','Cuando llenas nuestro formulario recibimos tu nombre, el nombre del negocio, teléfono, email, tipo de negocio, estado y mensaje. Cuando atendemos llamadas para un negocio cliente, procesamos el audio, la transcripción y los datos que da quien llama, para entregarle el mensaje a ese negocio.'),
   ('Para qué lo usamos','Solo para contactarte sobre Contesta AI, configurar y operar el servicio, y mejorar la calidad de la recepcionista. No vendemos tu información.'),
   ('Quién la procesa','Usamos proveedores de confianza para operar el servicio, como nuestra plataforma de voz con IA y nuestro proveedor de email. Solo procesan datos por encargo nuestro.'),
-  ('Aviso de IA','Las llamadas las atiende una recepcionista con inteligencia artificial. Si quien llama pregunta, lo dice.'),
+  ('Aviso de IA y grabación','Las llamadas las atiende una recepcionista con inteligencia artificial. Si quien llama pregunta, lo dice. Al inicio se avisa que la llamada se graba.'),
   ('Tus opciones','Puedes pedirnos ver, corregir o borrar tu información en cualquier momento escribiendo a '+EMAIL+'.'),
   ('Cambios','Podemos actualizar esta política a medida que crezca el servicio. La fecha de abajo indica la versión más reciente.')]),
 }
@@ -512,12 +515,15 @@ def extras():
 - Takes the caller's name, number, address and reason for calling
 - Recognizes urgent calls (active leaks, flooding, no cooling or heating) and marks them as priority
 - Takes appointment requests (day plus morning or afternoon); the business confirms the exact time
-- Answers basic questions (hours, service area, services); never quotes prices
+- Answers basic questions (hours, service area, services) with the business's real information; never quotes prices
+- Takes messages, appointment changes and cancellations; when a caller asks for a person, explains the owner will call back
+- Screens out spam and sales calls
+- Tells callers the call is recorded; logs every call with organized details and a summary (in Spanish for Spanish-speaking owners)
 - Says it is an AI if asked; never pretends to be a person
 
 ## Not available yet
 - Text summary to the owner after each call (coming soon)
-- Live call transfer and direct calendar booking
+- Live call transfer, instant alerts to the on-call tech, and direct calendar booking
 
 ## Pricing
 - Founders offer (first 5 businesses): 30 days or 150 minutes free, no credit card
