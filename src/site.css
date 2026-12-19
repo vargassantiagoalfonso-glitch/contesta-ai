@@ -297,3 +297,13 @@ html[lang=en] [data-l=es],html[lang=es] [data-l=en]{display:none!important}
 .panel-lang{background:none;text-align:left;font:600 16px var(--body);color:var(--ink);padding:12px 0;border-bottom:1px solid var(--line)}
 .flink{background:none;padding:0;font:inherit;color:#c4c9d1}
 .flink:hover{color:#fff}
+.allbiz{margin-top:56px;padding-top:44px;border-top:1px solid var(--line)}
+.allbiz h3{font-size:clamp(26px,2.8vw,38px);font-stretch:112%;letter-spacing:-.02em;line-height:1.05;margin:6px 0 26px}
+.allbiz ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.allbiz li{background:#fff;border-radius:14px;padding:18px 20px;box-shadow:0 0 0 1px var(--line);display:flex;flex-direction:column;gap:6px}
+.allbiz li b{font-size:16px}.allbiz li b a{color:var(--ink);text-decoration:none}.allbiz li b a:hover{color:var(--sig)}
+.allbiz li span{color:var(--mute);font-size:14.5px;line-height:1.45}
+.allcta{margin-top:22px;display:flex;align-items:center;justify-content:space-between;gap:20px;background:var(--ink);color:#fff;border-radius:18px;padding:24px 28px}
+.allcta b{display:block;font-size:20px;margin-bottom:4px}.allcta span{color:#b9bec6;font-size:15px}
+@media (max-width:900px){.allbiz ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.allbiz ul{grid-template-columns:1fr}.allcta{flex-direction:column;align-items:flex-start}}
