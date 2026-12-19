@@ -53,7 +53,10 @@ function doPost(e) {
 /* ---------- 1. Leads de la web ---------- */
 function onLead(b) {
   const nombre = (b.business || b.negocio || b.name || 'Lead web').toString().slice(0, 120);
-  notionCreate(DB.prospectos, {
+  // 1º el aviso por email: así el lead nunca se pierde aunque Notion falle o no esté configurado.
+  MailApp.sendEmail(prop('OPS_EMAIL', Session.getEffectiveUser().getEmail()), 'Nuevo lead web: ' + nombre,
+    Object.keys(b).map(k => k + ': ' + b[k]).join('\n'));
+  if (prop('NOTION_TOKEN')) try { notionCreate(DB.prospectos, {
     'Empresa': title(nombre),
     'Estado': { status: { name: 'Respondió' } },
     'Fuente': sel('Inbound'),
@@ -65,8 +68,7 @@ function onLead(b) {
     'Notas': text('Formulario web: ' + JSON.stringify(b).slice(0, 1800)),
     'Último contacto': date(new Date()),
     'Próximo paso': text('Responder en < 1 h con número demo y enlace de piloto'),
-  });
-  MailApp.sendEmail(prop('OPS_EMAIL'), 'Nuevo lead web: ' + nombre, JSON.stringify(b, null, 2));
+  }); } catch (err) { MailApp.sendEmail(prop('OPS_EMAIL', Session.getEffectiveUser().getEmail()), 'Aviso: lead no guardado en Notion', String(err)); }
   if (prop('AUTO_REPLY', 'off') === 'on' && b.email) {
     const es = (b.lang || 'es').startsWith('es');
     MailApp.sendEmail(String(b.email),
