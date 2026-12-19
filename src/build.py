@@ -5,8 +5,10 @@ from content import INDUSTRIES, HOME_DEMO
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'src')
-SITE = os.environ.get("SITE", "https://vargassantiagoalfonso-glitch.github.io/contesta-ai")
-BASE = os.environ.get("BASE", "/contesta-ai")
+SITE = os.environ.get("SITE", "https://contesta-ai.pages.dev")
+BASE = os.environ.get("BASE", "")
+# old GitHub Pages host -> new host, keeping path, query and hash
+OLD_JS = "<script>if(location.hostname.endsWith('github.io'))location.replace('https://contesta-ai.pages.dev'+location.pathname.replace(/^\\/contesta-ai/,'')+location.search+location.hash)</script>"
 TODAY = datetime.date.today().isoformat()
 EMAIL = "contestaia.oficial@gmail.com"
 E = html.escape
@@ -194,6 +196,7 @@ def real_head(path, noindex=False):
 <html lang="en" class="no-js">
 <head>
 <meta charset="utf-8">
+{OLD_JS}
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script>try{{var q=new URLSearchParams(location.search).get('lang'),s=localStorage.getItem('ca_lang'),n=(navigator.language||'').slice(0,2).toLowerCase(),l=q||s||(n==='es'?'es':'en');if(l==='es'||l==='en'){{document.documentElement.lang=l;if(q)localStorage.setItem('ca_lang',q)}}}}catch(e){{}}</script>
 <title>{E(t)}</title>
@@ -379,7 +382,7 @@ def assemble(path, home_prefix):
 
 def redirect(old, new):
     target = BASE + new + '?lang=es'
-    out_file(old, f'<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Contesta AI</title><meta name="robots" content="noindex"><link rel="canonical" href="{abs_url(new)}"><meta http-equiv="refresh" content="0; url={target}"><script>location.replace({json.dumps(target)}+location.hash)</script></head><body><a href="{target}">Contesta AI</a></body></html>\n')
+    out_file(old, f'<!doctype html><html lang="es"><head><meta charset="utf-8">{OLD_JS}<title>Contesta AI</title><meta name="robots" content="noindex"><link rel="canonical" href="{abs_url(new)}"><meta http-equiv="refresh" content="0; url={target}"><script>location.replace({json.dumps(target)}+location.hash)</script></head><body><a href="{target}">Contesta AI</a></body></html>\n')
 
 # ---------- pages ----------
 def home(lang):

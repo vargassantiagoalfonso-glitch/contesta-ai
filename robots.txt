@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://vargassantiagoalfonso-glitch.github.io/contesta-ai/sitemap.xml
+Sitemap: https://contesta-ai.pages.dev/sitemap.xml

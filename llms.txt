@@ -24,15 +24,15 @@
 - Extra minutes $0.30 each; usage alerts at 75% and 90% of monthly minutes
 
 ## Pages
-- [Home](https://vargassantiagoalfonso-glitch.github.io/contesta-ai/)
-- [Roofing / Techos](https://vargassantiagoalfonso-glitch.github.io/contesta-ai/roofing/): Answer every roofing call in English or Spanish, even from the roof. Contesta AI captures leak details, address and insurance info and takes the inspection request. 30-day free trial.
-- [Plumbing / Plomería](https://vargassantiagoalfonso-glitch.github.io/contesta-ai/plumbing/): Contesta AI answers plumbing calls 24/7 in English and Spanish, flags burst pipes and no-hot-water emergencies and captures the service request. Free 30-day trial.
-- [HVAC / Aire acondicionado y calefacción](https://vargassantiagoalfonso-glitch.github.io/contesta-ai/hvac/): Handle summer and winter call spikes in English and Spanish. Contesta AI triages no-cool and no-heat calls, captures system details and takes the service request. 30-day free trial.
-- [Hispanic-owned contractors / Contratistas hispanos](https://vargassantiagoalfonso-glitch.github.io/contesta-ai/hispanic-contractors/): For Spanish-speaking contractors: Contesta AI answers your English-speaking customers in fluent English, takes the job details and the estimate request. Remodeling, painting, drywall, concrete. 30 days free.
-- [Electrical / Electricistas](https://vargassantiagoalfonso-glitch.github.io/contesta-ai/electrical/): Contesta AI answers electrical service calls in English and Spanish, recognizes safety issues like burning smells and sparking outlets, and captures every job request. 30 days free.
-- [Cleaning services / Servicios de limpieza](https://vargassantiagoalfonso-glitch.github.io/contesta-ai/cleaning/): Turn cleaning inquiries into booked estimates. Contesta AI answers in English and Spanish, captures home size, service type and frequency, and takes the visit request. 30-day free trial.
-- [Auto repair shops / Talleres mecánicos](https://vargassantiagoalfonso-glitch.github.io/contesta-ai/auto-repair/): Keep your techs on the cars, not the phone. Contesta AI answers auto shop calls in English and Spanish, captures vehicle and symptom details and takes the drop-off request. 30 days free.
-- [Privacy](https://vargassantiagoalfonso-glitch.github.io/contesta-ai/privacy/)
+- [Home](https://contesta-ai.pages.dev/)
+- [Roofing / Techos](https://contesta-ai.pages.dev/roofing/): Answer every roofing call in English or Spanish, even from the roof. Contesta AI captures leak details, address and insurance info and takes the inspection request. 30-day free trial.
+- [Plumbing / Plomería](https://contesta-ai.pages.dev/plumbing/): Contesta AI answers plumbing calls 24/7 in English and Spanish, flags burst pipes and no-hot-water emergencies and captures the service request. Free 30-day trial.
+- [HVAC / Aire acondicionado y calefacción](https://contesta-ai.pages.dev/hvac/): Handle summer and winter call spikes in English and Spanish. Contesta AI triages no-cool and no-heat calls, captures system details and takes the service request. 30-day free trial.
+- [Hispanic-owned contractors / Contratistas hispanos](https://contesta-ai.pages.dev/hispanic-contractors/): For Spanish-speaking contractors: Contesta AI answers your English-speaking customers in fluent English, takes the job details and the estimate request. Remodeling, painting, drywall, concrete. 30 days free.
+- [Electrical / Electricistas](https://contesta-ai.pages.dev/electrical/): Contesta AI answers electrical service calls in English and Spanish, recognizes safety issues like burning smells and sparking outlets, and captures every job request. 30 days free.
+- [Cleaning services / Servicios de limpieza](https://contesta-ai.pages.dev/cleaning/): Turn cleaning inquiries into booked estimates. Contesta AI answers in English and Spanish, captures home size, service type and frequency, and takes the visit request. 30-day free trial.
+- [Auto repair shops / Talleres mecánicos](https://contesta-ai.pages.dev/auto-repair/): Keep your techs on the cars, not the phone. Contesta AI answers auto shop calls in English and Spanish, captures vehicle and symptom details and takes the drop-off request. 30 days free.
+- [Privacy](https://contesta-ai.pages.dev/privacy/)
 
 ## Contact
 - contestaia.oficial@gmail.com
