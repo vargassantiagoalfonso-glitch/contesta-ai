@@ -21,7 +21,7 @@
  *  - URL resultante + ?k=WEBHOOK_KEY&src=retell  -> Retell (Webhook URL del agente)
  *                    + ?k=WEBHOOK_KEY&src=stripe  -> Stripe (webhook: checkout.session.completed,
  *                                                     customer.subscription.updated, customer.subscription.deleted, invoice.payment_failed)
- *                    + ?k=WEBHOOK_KEY&src=form    -> FORM_ENDPOINT en index.html
+ *                    + ?src=form (sin clave)      -> FORM_ENDPOINT de la web
  * Apps Script no puede leer cabeceras, así que la firma se sustituye por: clave en la URL + (Stripe) volver a pedir el evento a la API.
  */
 
@@ -35,10 +35,17 @@ const P = PropertiesService.getScriptProperties();
 const prop = (k, d) => P.getProperty(k) || d;
 
 function doPost(e) {
-  if ((e.parameter.k || '') !== prop('WEBHOOK_KEY', '__unset__')) return out({ ok: false }, 401);
+  const src = e.parameter.src;
   let body = {};
   try { body = JSON.parse(e.postData.contents); } catch (_) { body = e.parameter; }
-  const src = e.parameter.src;
+  // El formulario es público (la clave quedaría visible en el HTML), así que no la usa:
+  // se protege con campo trampa, datos mínimos y un tope de envíos por hora.
+  if (src === 'form') {
+    if (body.website || !(body.email || body.phone)) return out({ ok: true });
+    const c = CacheService.getScriptCache(), n = Number(c.get('form_n') || 0);
+    if (n >= 30) return out({ ok: false, error: 'rate' });
+    c.put('form_n', String(n + 1), 3600);
+  } else if ((e.parameter.k || '') !== prop('WEBHOOK_KEY', '__unset__')) return out({ ok: false }, 401);
   try {
     if (src === 'retell') return out(onRetell(body));
     if (src === 'stripe') return out(onStripe(body));
@@ -320,3 +327,11 @@ const sel   = s => ({ select: { name: s } });
 const chk   = v => ({ checkbox: !!v });
 const date  = d => ({ date: { start: d.toISOString() } });
 function out(o, code) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+/** Ejecútela para ver en el registro las URL de webhook (Retell y Stripe) con su clave. */
+function verUrlsWebhook() {
+  const base = ScriptApp.getService().getUrl(), k = prop('WEBHOOK_KEY', '');
+  Logger.log('Formulario: ' + base + '?src=form');
+  Logger.log('Retell:     ' + base + '?k=' + k + '&src=retell');
+  Logger.log('Stripe:     ' + base + '?k=' + k + '&src=stripe');
+}
