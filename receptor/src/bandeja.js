@@ -41,7 +41,7 @@ export class Bandeja extends DurableObject {
       ON CONFLICT (clave) DO UPDATE SET id = excluded.id, estado = 'pendiente', datos = excluded.datos, intentos = 0,
         proximo = excluded.proximo, actualizado = excluded.actualizado, error = NULL`,
       clave, id, src, ascii(JSON.stringify(datos)), ahora, ahora, ahora);
-    await this.ctx.storage.setAlarm(ahora);
+    await this.ctx.storage.setAlarm(ahora + 1);
     return 'nuevo';
   }
 
@@ -60,12 +60,13 @@ export class Bandeja extends DurableObject {
       }
       const espera = ESPERAS_MIN[e.intentos], muerto = espera === undefined;
       this.sql.exec('UPDATE eventos SET estado = ?, intentos = intentos + 1, proximo = ?, actualizado = ?, error = ? WHERE clave = ?',
-        muerto ? 'muerto' : 'pendiente', ahora + (espera || 0) * Number(this.env.REINTENTO_UNIDAD_MS || MIN), ahora, error, e.clave);
+        muerto ? 'muerto' : 'pendiente', ahora + Math.ceil((espera || 0) * Number(this.env.REINTENTO_UNIDAD_MS || MIN)), ahora, error, e.clave);
       registrar(muerto ? 'muerto' : 'reintento', { src: e.src, id: e.id, intento: e.intentos + 1, error });
     }
     this.#limpiar();
     const sig = this.sql.exec(`SELECT MIN(proximo) AS t FROM eventos WHERE estado = 'pendiente'`).one().t;
-    if (sig !== null) await this.ctx.storage.setAlarm(Math.max(sig, Date.now()));
+    // Siempre en el futuro: una alarma puesta a la misma hora que la que se está ejecutando se perdería.
+    if (sig !== null) await this.ctx.storage.setAlarm(Math.max(sig, Date.now() + 10));
   }
 
   /** Devuelve null si el Apps Script confirmó este evento concreto; si no, un motivo corto. */
@@ -102,7 +103,7 @@ export class Bandeja extends DurableObject {
   async reintentar() {
     const ahora = Date.now();
     const n = this.sql.exec(`UPDATE eventos SET estado = 'pendiente', intentos = 0, proximo = ? WHERE estado IN ('muerto', 'pendiente')`, ahora).rowsWritten;
-    if (n) await this.ctx.storage.setAlarm(ahora);
+    if (n) await this.ctx.storage.setAlarm(ahora + 1);
     return this.estado();
   }
 

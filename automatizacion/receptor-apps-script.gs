@@ -255,7 +255,7 @@ function checkUsage_(agent, cli) {
   const add = billable - billed;
   if (add > 0) {
     stripePost('invoiceitems', { customer: cli.stripe_customer, currency: 'usd', amount: String(add * 30),
-      description: `Minutos extra: ${add} × $0.30 (periodo desde ${start.toISOString().slice(0, 10)})` });
+      description: `Minutos extra: ${add} × $0.30 (periodo desde ${start.toISOString().slice(0, 10)})` }, billedKey + '_' + billed + '_' + billable);
     P.setProperty(billedKey, String(billable));
   }
 }
@@ -328,9 +328,10 @@ function validarClientes() {
   Logger.log(problemas.length ? problemas.join('\n') : 'OK: ' + Object.keys(clients).length + ' cliente(s) listos');
   return problemas;
 }
-function stripePost(path, params) {
+function stripePost(path, params, idem) {
   const r = UrlFetchApp.fetch('https://api.stripe.com/v1/' + path, { method: 'post', payload: params,
-    headers: { Authorization: 'Bearer ' + prop('STRIPE_KEY') }, muteHttpExceptions: true });
+    // Con la misma Idempotency-Key, Stripe no crea un segundo cargo aunque la petición se repita.
+    headers: Object.assign({ Authorization: 'Bearer ' + prop('STRIPE_KEY') }, idem ? { 'Idempotency-Key': idem } : {}), muteHttpExceptions: true });
   if (r.getResponseCode() >= 300) throw new Error('Stripe ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 300));
   return JSON.parse(r.getContentText());
 }

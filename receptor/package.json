@@ -5,7 +5,7 @@
   "description": "Receptor verificado de Contesta AI (Retell, Stripe y formulario web)",
   "scripts": {
     "build": "wrangler deploy --dry-run --outdir dist",
-    "test": "npm run build && node --test --test-concurrency=4 test/",
+    "test": "npm run build && node --test --test-reporter=spec test/*.test.js",
     "deploy:pruebas": "wrangler deploy",
     "deploy:produccion": "wrangler deploy --env produccion"
   },
