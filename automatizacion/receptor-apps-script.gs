@@ -444,12 +444,15 @@ function metricasSemanales() {
     'Demos': { number: f.demos }, 'Pilotos': { number: f.pilotos }, 'Pagos': { number: f.pagos },
     'Coste prospección': { number: r2(f.coste) }, 'Por variante': text(f.variantes),
     'Notas': text('Costo de voz estimado a $' + prop('COSTO_MIN', '0.13') + '/min (incluye llamadas de prueba del demo). Leads sin los marcados Descartado (pruebas). ' +
-      'Embudo acumulado desde el CRM: contactado = confirmado en Enviados; programado no cuenta como enviado.'),
+      'Embudo acumulado desde el CRM: contactado = confirmado en Enviados; programado no cuenta como enviado; contactados/respuestas/positivas sin leads Inbound; demos/pilotos/pagos de todas las fuentes.'),
   });
 }
 
 /* Embudo de ventas acumulado desde Prospectos (fuente única). Excluye Descartado (filas de prueba).
- * Cada etapa cuenta también a quien ya la pasó: un Piloto ya respondió y ya fue contactado. */
+ * Cada etapa cuenta también a quien ya la pasó: un Piloto ya respondió y ya fue contactado.
+ * Contactados, respuestas, positivas, no interesa y variantes miden solo la prospección saliente
+ * (sin Fuente Inbound: esos leads llegan solos y se cuentan en "Leads nuevos semana").
+ * Demos, pilotos y pagos cuentan todas las fuentes. */
 function embudo_(rows) {
   const ORDEN = ['Nuevo', 'Programado', 'Contactado', 'Respondió', 'Demo', 'Piloto', 'Pagando'];
   const est = r => ((r.properties['Estado'] || {}).status || {}).name;
@@ -457,22 +460,23 @@ function embudo_(rows) {
   const varn = r => ((r.properties['Variante'] || {}).select || {}).name;
   const nivel = r => ORDEN.indexOf(est(r));
   const vivos = rows.filter(r => est(r) !== 'Descartado');
+  const salientes = vivos.filter(r => ((r.properties['Fuente'] || {}).select || {}).name !== 'Inbound');
   const desde = e => vivos.filter(r => nivel(r) >= ORDEN.indexOf(e));
   const positiva = r => ['Respuesta positiva', 'Piloto', 'Pago'].includes(conv(r)) || nivel(r) >= ORDEN.indexOf('Demo');
   const contactado = r => nivel(r) >= ORDEN.indexOf('Contactado') || conv(r) === 'No interesa';
   const out = {
-    programados: vivos.filter(r => est(r) === 'Programado').length,
-    contactados: vivos.filter(contactado).length,
-    respuestas: vivos.filter(r => nivel(r) >= ORDEN.indexOf('Respondió') || conv(r) === 'No interesa' || positiva(r)).length,
-    positivas: vivos.filter(positiva).length,
-    noInteresa: vivos.filter(r => conv(r) === 'No interesa').length,
+    programados: salientes.filter(r => est(r) === 'Programado').length,
+    contactados: salientes.filter(contactado).length,
+    respuestas: salientes.filter(r => nivel(r) >= ORDEN.indexOf('Respondió') || conv(r) === 'No interesa' || positiva(r)).length,
+    positivas: salientes.filter(positiva).length,
+    noInteresa: salientes.filter(r => conv(r) === 'No interesa').length,
     demos: vivos.filter(r => (r.properties['Demo'] || {}).checkbox || nivel(r) >= ORDEN.indexOf('Demo')).length,
     pilotos: vivos.filter(r => ['Piloto', 'Pago'].includes(conv(r)) || nivel(r) >= ORDEN.indexOf('Piloto')).length,
     pagos: vivos.filter(r => conv(r) === 'Pago' || est(r) === 'Pagando').length,
     coste: rows.reduce((s, r) => s + (((r.properties['Coste USD'] || {}).number) || 0), 0),
   };
   const vs = {};
-  vivos.filter(contactado).forEach(r => { const v = varn(r) || 'sin variante'; vs[v] = vs[v] || [0, 0]; vs[v][0]++; if (positiva(r)) vs[v][1]++; });
+  salientes.filter(contactado).forEach(r => { const v = varn(r) || 'sin variante'; vs[v] = vs[v] || [0, 0]; vs[v][0]++; if (positiva(r)) vs[v][1]++; });
   out.variantes = Object.keys(vs).sort().map(v => v + ': ' + vs[v][0] + ' contactados, ' + vs[v][1] + ' positivas').join(' | ') || 'Sin envíos confirmados';
   return out;
 }
