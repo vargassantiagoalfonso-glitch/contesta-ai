@@ -389,6 +389,7 @@ function metricasSemanales() {
   const leads = notionQuery(DB.prospectos, { timestamp: 'created_time', created_time: { on_or_after: semana } })
     .filter(r => selName(r, 'Fuente') === 'Inbound' && (r.properties['Estado'].status || {}).name !== 'Descartado').length;
   const r2 = x => Math.round(x * 100) / 100;
+  const f = embudo_(notionQuery(DB.prospectos, undefined));
   notionCreate(DB.metricas, {
     'Semana': title('Semana del ' + Utilities.formatDate(now, 'America/Chicago', 'yyyy-MM-dd')), 'Fecha': date(now),
     'Ingresos mes': { number: r2(sum(enMes, 'Ingreso')) }, 'Gastos mes': { number: r2(sum(enMes, 'Gasto')) },
@@ -398,8 +399,42 @@ function metricasSemanales() {
     'Gasto adquisición mes': { number: r2(sum(enMes, 'Gasto', r => r.properties['Es adquisición'].checkbox)) },
     'Leads nuevos semana': { number: leads }, 'Llamadas semana': { number: llamadasSem.length }, 'Minutos semana': { number: r2(minSem) },
     'Acumulado ingresos': { number: r2(sum(movs, 'Ingreso')) }, 'Acumulado gastos': { number: r2(sum(movs, 'Gasto')) },
-    'Notas': text('Costo de voz estimado a $' + prop('COSTO_MIN', '0.13') + '/min (incluye llamadas de prueba del demo). Leads sin los marcados Descartado (pruebas).'),
+    'Programados (no enviados)': { number: f.programados }, 'Contactados': { number: f.contactados },
+    'Respuestas': { number: f.respuestas }, 'Respuestas positivas': { number: f.positivas }, 'No interesa': { number: f.noInteresa },
+    'Demos': { number: f.demos }, 'Pilotos': { number: f.pilotos }, 'Pagos': { number: f.pagos },
+    'Coste prospección': { number: r2(f.coste) }, 'Por variante': text(f.variantes),
+    'Notas': text('Costo de voz estimado a $' + prop('COSTO_MIN', '0.13') + '/min (incluye llamadas de prueba del demo). Leads sin los marcados Descartado (pruebas). ' +
+      'Embudo acumulado desde el CRM: contactado = confirmado en Enviados; programado no cuenta como enviado.'),
   });
+}
+
+/* Embudo de ventas acumulado desde Prospectos (fuente única). Excluye Descartado (filas de prueba).
+ * Cada etapa cuenta también a quien ya la pasó: un Piloto ya respondió y ya fue contactado. */
+function embudo_(rows) {
+  const ORDEN = ['Nuevo', 'Programado', 'Contactado', 'Respondió', 'Demo', 'Piloto', 'Pagando'];
+  const est = r => ((r.properties['Estado'] || {}).status || {}).name;
+  const conv = r => ((r.properties['Conversión'] || {}).select || {}).name;
+  const varn = r => ((r.properties['Variante'] || {}).select || {}).name;
+  const nivel = r => ORDEN.indexOf(est(r));
+  const vivos = rows.filter(r => est(r) !== 'Descartado');
+  const desde = e => vivos.filter(r => nivel(r) >= ORDEN.indexOf(e));
+  const positiva = r => ['Respuesta positiva', 'Piloto', 'Pago'].includes(conv(r)) || nivel(r) >= ORDEN.indexOf('Demo');
+  const contactado = r => nivel(r) >= ORDEN.indexOf('Contactado') || conv(r) === 'No interesa';
+  const out = {
+    programados: vivos.filter(r => est(r) === 'Programado').length,
+    contactados: vivos.filter(contactado).length,
+    respuestas: vivos.filter(r => nivel(r) >= ORDEN.indexOf('Respondió') || conv(r) === 'No interesa' || positiva(r)).length,
+    positivas: vivos.filter(positiva).length,
+    noInteresa: vivos.filter(r => conv(r) === 'No interesa').length,
+    demos: vivos.filter(r => (r.properties['Demo'] || {}).checkbox || nivel(r) >= ORDEN.indexOf('Demo')).length,
+    pilotos: vivos.filter(r => ['Piloto', 'Pago'].includes(conv(r)) || nivel(r) >= ORDEN.indexOf('Piloto')).length,
+    pagos: vivos.filter(r => conv(r) === 'Pago' || est(r) === 'Pagando').length,
+    coste: rows.reduce((s, r) => s + (((r.properties['Coste USD'] || {}).number) || 0), 0),
+  };
+  const vs = {};
+  vivos.filter(contactado).forEach(r => { const v = varn(r) || 'sin variante'; vs[v] = vs[v] || [0, 0]; vs[v][0]++; if (positiva(r)) vs[v][1]++; });
+  out.variantes = Object.keys(vs).sort().map(v => v + ': ' + vs[v][0] + ' contactados, ' + vs[v][1] + ' positivas').join(' | ') || 'Sin envíos confirmados';
+  return out;
 }
 
 /* ---------- Configuración inicial (ejecutar una vez desde el editor) ----------

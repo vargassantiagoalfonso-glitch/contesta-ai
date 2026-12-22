@@ -117,6 +117,25 @@ test('Métricas: no cuentan como leads los prospectos de prueba (Descartado)', (
   assert.strictEqual(m['Leads nuevos semana'].number, 1);
 });
 
+test('Métricas: embudo de ventas (programado no es enviado, etapas acumuladas, por variante)', () => {
+  const h = make({ CLIENTS: '{}' }, { now: T });
+  const P = h.db[h.api.DB.prospectos] = [], ct = new Date(T).toISOString();
+  const row = (estado, extra) => P.push({ id: 'p' + P.length, created_time: ct, properties: Object.assign({
+    Estado: { status: { name: estado } }, Fuente: { select: { name: 'Web' } } }, extra || {}) });
+  row('Programado', { Variante: { select: { name: 'A horario' } } });
+  row('Contactado', { Variante: { select: { name: 'A horario' } }, 'Coste USD': { number: 0.5 } });
+  row('Contactado', { Variante: { select: { name: 'B bilingüe' } }, 'Conversión': { select: { name: 'No interesa' } } });
+  row('Respondió', { Variante: { select: { name: 'B bilingüe' } }, 'Conversión': { select: { name: 'Respuesta positiva' } } });
+  row('Piloto', { Variante: { select: { name: 'B bilingüe' } }, Demo: { checkbox: true } });
+  row('Descartado', { 'Conversión': { select: { name: 'Pago' } } });
+  h.api.metricasSemanales();
+  const m = h.db[h.api.DB.metricas][0].properties, n = k => m[k].number;
+  assert.deepStrictEqual([n('Programados (no enviados)'), n('Contactados'), n('Respuestas'), n('Respuestas positivas'), n('No interesa'), n('Demos'), n('Pilotos'), n('Pagos'), n('Coste prospección')],
+    [1, 4, 3, 2, 1, 1, 1, 0, 0.5]);
+  const v = m['Por variante'].rich_text[0].text.content;
+  assert.strictEqual(v, 'A horario: 1 contactados, 0 positivas | B bilingüe: 3 contactados, 2 positivas');
+});
+
 test('Pago: la comisión real se anota aunque la factura no traiga charge (API nueva de Stripe)', () => {
   const h = make({ CLIENTS: '{}' }, { now: T, stripeGet: path => {
     if (path.startsWith('invoice_payments?invoice=in_1')) return { data: [{ payment: { type: 'payment_intent', payment_intent: 'pi_1' } }] };
