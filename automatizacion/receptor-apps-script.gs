@@ -14,7 +14,9 @@
  *      STRIPE_KEY     = clave restringida de Stripe: lectura de events, escritura de invoice items
  *      OPS_EMAIL      = correo donde llegan avisos internos
  *      CLIENTS        = JSON {"agent_xxx":{"name":"Negocio","owner_email":"a@b.com","lang":"es","tz":"America/Chicago","open":8,"close":17,
- *                         "included":400,"overage":false,"cap_usd":45,"period_day":19,"stripe_customer":"cus_...","trial":true}}
+ *                         "included":400,"overage":false,"cap_usd":45,"period_day":19,"stripe_customer":"cus_...",
+ *                         "trial":true,"trial_start":"2026-12-22","pilot_link":"https://buy.stripe.com/..."}}
+ *                       (validarClientes() revisa que cada cliente tenga lo necesario antes de activarlo)
  *      AUTO_REPLY     = "off" (poner "on" solo cuando Santiago apruebe respuestas automáticas a leads)
  *  - Implementar > Nueva implementación > Aplicación web > Ejecutar como: yo; Acceso: cualquiera.
  *  - Ejecutar instalarTareas() una vez (crea el informe semanal).
@@ -192,8 +194,9 @@ function onStripe(b) {
  */
 function checkUsage_(agent, cli) {
   if (!cli.stripe_customer && !cli.owner_email) return;
-  const included = cli.trial ? 150 : (cli.included || 400);
-  const start = periodStart_(cli.period_day || 1, cli.tz);
+  const included = cli.trial ? TRIAL_MIN : (cli.included || 400);
+  // La prueba cuenta desde su primer día (no desde el día de facturación): 30 días o 150 min, lo que llegue antes.
+  const start = cli.trial && cli.trial_start ? new Date(cli.trial_start + 'T00:00:00') : periodStart_(cli.period_day || 1, cli.tz);
   const key = agent + '_' + start.toISOString().slice(0, 10);
   const rows = notionQuery(DB.llamadas, { and: [
     { property: 'Agent ID', rich_text: { equals: agent } },
@@ -207,7 +210,9 @@ function checkUsage_(agent, cli) {
       P.setProperty(k, '1');
       const p = Math.round(t * 100), left = Math.max(0, Math.floor(included - used));
       const tail = cli.trial
-        ? (es ? 'Está en su prueba gratis: no se le cobrará nada.' : 'You are on your free trial: you will not be charged.')
+        ? (t < 1
+            ? (es ? 'Está en su prueba gratis: no se le cobrará nada.' : 'You are on your free trial: you will not be charged.')
+            : finPruebaTexto_(cli, es))
         : cli.overage
           ? (es ? `Pasado el límite, cada minuto extra cuesta $0.30, con un tope de $${cli.cap_usd || 45} este mes. Puede pedir que lo desactivemos respondiendo a este correo.`
                 : `Past the limit, each extra minute is $0.30, capped at $${cli.cap_usd || 45} this month. Reply to this email to turn it off.`)
@@ -216,9 +221,22 @@ function checkUsage_(agent, cli) {
       MailApp.sendEmail(cli.owner_email,
         es ? `Ha usado el ${p} % de sus minutos` : `You have used ${p}% of your minutes`,
         (es ? `Lleva ${Math.floor(used)} de ${included} minutos este periodo (quedan ${left}). ` : `You have used ${Math.floor(used)} of ${included} minutes this period (${left} left). `) + tail);
-      if (t === 1) MailApp.sendEmail(prop('OPS_EMAIL'), 'Cliente al 100 %: ' + cli.name, `Usados ${used.toFixed(1)} de ${included}. overage=${!!cli.overage}`);
+      if (t === 1) {
+        if (cli.trial) pausarPrueba_(agent, cli, 'minutos', used);
+        else MailApp.sendEmail(prop('OPS_EMAIL'), 'Cliente al 100 %: ' + cli.name, `Usados ${used.toFixed(1)} de ${included}. overage=${!!cli.overage}`);
+      }
     }
   });
+  // Control interno de costo (no cambia nada para el cliente): sin minutos extra seguimos contestando,
+  // pero a partir del 150 % el costo de voz se come el margen y hay que revisarlo con él.
+  const kGuard = 'guard_' + key;
+  if (!cli.trial && !cli.overage && used >= included * 1.5 && !P.getProperty(kGuard)) {
+    P.setProperty(kGuard, '1');
+    const costo = used * Number(prop('COSTO_MIN', '0.13'));
+    MailApp.sendEmail(prop('OPS_EMAIL'), 'Revisar costo: ' + cli.name,
+      `Lleva ${used.toFixed(1)} min (${Math.round(used / included * 100)} % de ${included}) sin minutos extra. Costo de voz est. $${costo.toFixed(2)} frente a $197. No se corta nada; proponerle el plan adecuado.`);
+    log_('Problema', 'Finanzas', 'Costo alto: ' + cli.name, `${used.toFixed(1)} min, costo est. $${costo.toFixed(2)}`);
+  }
   if (cli.trial || !cli.overage || !cli.stripe_customer) return;
   const capMin = Math.floor((cli.cap_usd || 45) / 0.30);
   const billable = Math.min(Math.max(0, Math.floor(used - included)), capMin);
@@ -236,6 +254,69 @@ function periodStart_(day, tz) {
   if (s > now) s = new Date(y, m - 1, day);
   return s;
 }
+const TRIAL_MIN = 150, TRIAL_DAYS = 30;
+function finPruebaTexto_(cli, es) {
+  const link = cli.pilot_link || prop('PILOT_LINK', '');
+  return es
+    ? 'Su prueba gratis ha terminado y no se le cobrará nada. Pausamos la recepcionista: sus llamadas vuelven a su buzón de voz como antes. ' +
+      'Si quiere seguir ($197/mes, 400 minutos, sin permanencia), actívela aquí: ' + link + ' . Si no, no tiene que hacer nada.'
+    : 'Your free trial has ended and you will not be charged. We paused your receptionist: your calls go back to your voicemail as before. ' +
+      'To keep it ($197/month, 400 minutes, cancel anytime), activate it here: ' + link + ' . Otherwise, you do not need to do anything.';
+}
+/* Fin de prueba (150 min o 30 días): aviso al dueño UNA vez y tarea para pausar el agente en Retell (vuelve su buzón). */
+function pausarPrueba_(agent, cli, motivo, used) {
+  const k = 'trial_end_' + agent + '_' + (cli.trial_start || '');
+  if (P.getProperty(k)) return false;
+  P.setProperty(k, motivo);
+  const es = (cli.lang || 'es') === 'es';
+  if (motivo === 'dias') MailApp.sendEmail(cli.owner_email, es ? 'Su prueba gratis ha terminado' : 'Your free trial has ended', finPruebaTexto_(cli, es));
+  MailApp.sendEmail(prop('OPS_EMAIL'), 'PAUSAR prueba: ' + cli.name,
+    `Motivo: ${motivo === 'dias' ? TRIAL_DAYS + ' días' : TRIAL_MIN + ' minutos'} (usados ${Number(used || 0).toFixed(1)}). ` +
+    `Quitar el agente ${agent} del número en Retell o poner el agente de pausa, y comprobar que el desvío vuelve al buzón del cliente. No cobrar nada.`);
+  log_('Tarea', 'Automatización', 'Pausar prueba: ' + cli.name, `Agente ${agent}. Motivo ${motivo}.`);
+  return true;
+}
+/* Diario: avisos de fin de prueba por tiempo (a 7 días, a 2 días y al terminar). */
+function revisarPruebas() {
+  const clients = JSON.parse(prop('CLIENTS', '{}')), hoy = new Date();
+  Object.keys(clients).forEach(agent => {
+    const cli = clients[agent];
+    if (!cli.trial || !cli.trial_start) return;
+    const dias = Math.floor((hoy - new Date(cli.trial_start + 'T00:00:00')) / 864e5);
+    const es = (cli.lang || 'es') === 'es';
+    if (dias >= TRIAL_DAYS) return pausarPrueba_(agent, cli, 'dias', 0);
+    [[TRIAL_DAYS - 7, 7], [TRIAL_DAYS - 2, 2]].forEach(([d, quedan]) => {
+      const k = 'trial_d' + quedan + '_' + agent + '_' + cli.trial_start;
+      if (dias >= d && !P.getProperty(k)) {
+        P.setProperty(k, '1');
+        MailApp.sendEmail(cli.owner_email,
+          es ? `Le quedan ${quedan} días de prueba gratis` : `${quedan} days left in your free trial`,
+          es ? `Su prueba gratis termina en ${quedan} días (o al llegar a ${TRIAL_MIN} minutos). No le cobraremos nada automáticamente. Si quiere seguir, puede activarla aquí: ${cli.pilot_link || prop('PILOT_LINK', '')}`
+             : `Your free trial ends in ${quedan} days (or at ${TRIAL_MIN} minutes). We will not charge you automatically. To keep it, activate it here: ${cli.pilot_link || prop('PILOT_LINK', '')}`);
+      }
+    });
+  });
+}
+/* Antes de activar un cliente: devuelve la lista de problemas (vacía = listo). */
+function validarClientes() {
+  const clients = JSON.parse(prop('CLIENTS', '{}')), problemas = [];
+  const emails = {};
+  Object.keys(clients).forEach(agent => {
+    const c = clients[agent], n = c.name || agent;
+    if (!/^agent_/.test(agent)) problemas.push(n + ': la clave debe ser el agent_id de Retell');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.owner_email || '')) problemas.push(n + ': falta owner_email válido (destino de sus avisos)');
+    if (c.owner_email && c.owner_email === prop('OPS_EMAIL')) problemas.push(n + ': owner_email es el correo interno; debe ser el del negocio');
+    if (emails[c.owner_email]) problemas.push(n + ': comparte owner_email con ' + emails[c.owner_email]);
+    emails[c.owner_email] = n;
+    if (['es', 'en'].indexOf(c.lang) < 0) problemas.push(n + ': lang debe ser es o en');
+    if (typeof c.overage !== 'boolean') problemas.push(n + ': overage debe ser true/false según lo que aceptó (por defecto false)');
+    if (c.overage && !c.stripe_customer) problemas.push(n + ': overage=true exige stripe_customer');
+    if (c.trial && !/^\d{4}-\d{2}-\d{2}$/.test(c.trial_start || '')) problemas.push(n + ': prueba sin trial_start (AAAA-MM-DD)');
+    if (!c.trial && !(c.period_day >= 1 && c.period_day <= 28)) problemas.push(n + ': period_day 1-28 = día de renovación en Stripe');
+  });
+  Logger.log(problemas.length ? problemas.join('\n') : 'OK: ' + Object.keys(clients).length + ' cliente(s) listos');
+  return problemas;
+}
 function stripePost(path, params) {
   const r = UrlFetchApp.fetch('https://api.stripe.com/v1/' + path, { method: 'post', payload: params,
     headers: { Authorization: 'Bearer ' + prop('STRIPE_KEY') }, muteHttpExceptions: true });
@@ -252,8 +333,8 @@ function informeSemanal() {
     const rows = notionQuery(DB.llamadas, { and: [
       { property: 'Agent ID', rich_text: { equals: agent } },
       { property: 'Fecha', date: { on_or_after: since } }] });
-    const n = rows.length, f = k => rows.filter(r => r.properties[k].checkbox).length;
-    const es = rows.filter(r => (r.properties['Idioma'].select || {}).name === 'Español').length;
+    const n = rows.length, f = k => rows.filter(r => (r.properties[k] || {}).checkbox).length;
+    const es = rows.filter(r => ((r.properties['Idioma'] || {}).select || {}).name === 'Español').length;
     const mins = rows.reduce((s, r) => s + (r.properties['Minutos'].number || 0), 0);
     const spanish = (cli.lang || 'es') === 'es';
     const body = spanish
@@ -266,6 +347,7 @@ function instalarTareas() {
   ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('informeSemanal').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(7).create();
   ScriptApp.newTrigger('metricasSemanales').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(7).create();
+  ScriptApp.newTrigger('revisarPruebas').timeBased().everyDays(1).atHour(9).create();
 }
 
 /* ---------- Finanzas: cobros reales de Stripe -> "Finanzas – Movimientos" ----------
@@ -316,7 +398,7 @@ function metricasSemanales() {
   const minMes = llamadasMes.reduce((s, r) => s + num(r, 'Minutos'), 0);
   const minSem = llamadasSem.reduce((s, r) => s + num(r, 'Minutos'), 0);
   const leads = notionQuery(DB.prospectos, { timestamp: 'created_time', created_time: { on_or_after: semana } })
-    .filter(r => selName(r, 'Fuente') === 'Inbound').length;
+    .filter(r => selName(r, 'Fuente') === 'Inbound' && (r.properties['Estado'].status || {}).name !== 'Descartado').length;
   const r2 = x => Math.round(x * 100) / 100;
   notionCreate(DB.metricas, {
     'Semana': title('Semana del ' + Utilities.formatDate(now, 'America/Chicago', 'yyyy-MM-dd')), 'Fecha': date(now),
@@ -327,7 +409,7 @@ function metricasSemanales() {
     'Gasto adquisición mes': { number: r2(sum(enMes, 'Gasto', r => r.properties['Es adquisición'].checkbox)) },
     'Leads nuevos semana': { number: leads }, 'Llamadas semana': { number: llamadasSem.length }, 'Minutos semana': { number: r2(minSem) },
     'Acumulado ingresos': { number: r2(sum(movs, 'Ingreso')) }, 'Acumulado gastos': { number: r2(sum(movs, 'Gasto')) },
-    'Notas': text('Costo de voz estimado a $' + prop('COSTO_MIN', '0.13') + '/min (incluye llamadas de prueba del demo).'),
+    'Notas': text('Costo de voz estimado a $' + prop('COSTO_MIN', '0.13') + '/min (incluye llamadas de prueba del demo). Leads sin los marcados Descartado (pruebas).'),
   });
 }
 

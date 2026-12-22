@@ -1,0 +1,123 @@
+// node automatizacion/tests/receptor.test.js
+const assert = require('assert');
+const { make, retellCall } = require('./harness');
+const results = [];
+function test(name, fn) { try { fn(); results.push(['PASA', name]); } catch (e) { results.push(['FALLA', name + ' -> ' + e.message]); } }
+const A = 'agent_aaa', B = 'agent_bbb';
+const clients = (o = {}) => JSON.stringify(Object.assign({
+  [A]: { name: 'Techos Uno', owner_email: 'dueno@techosuno.test', lang: 'es', tz: 'America/Chicago', open: 8, close: 17,
+         overage: false, trial: true, trial_start: '2026-12-01', pilot_link: 'https://buy.stripe.test/x' },
+  [B]: { name: 'Plumbing Two', owner_email: 'owner@plumbingtwo.test', lang: 'en', tz: 'America/Chicago', overage: true, cap_usd: 45,
+         included: 400, period_day: 1, stripe_customer: 'cus_B', trial: false },
+}, o));
+const T = '2026-12-10T18:00:00Z';
+
+test('Entrega: cada llamada avisa SOLO al email del negocio dueño del agente, en su idioma', () => {
+  const h = make({ CLIENTS: clients() }, { now: T });
+  h.api.onRetell(retellCall(A, 2, {}, T)); h.api.onRetell(retellCall(B, 3, {}, T));
+  const toA = h.mails.filter(m => m.to === 'dueno@techosuno.test'), toB = h.mails.filter(m => m.to === 'owner@plumbingtwo.test');
+  assert.strictEqual(toA.length, 1); assert.strictEqual(toB.length, 1);
+  assert.ok(/^Llamada contestada/.test(toA[0].subject)); assert.ok(/^Call answered/.test(toB[0].subject));
+  assert.ok(!toA[0].body.includes('Resumen 2') && !toB[0].body.includes('Resumen 1'), 'datos cruzados');
+  assert.ok(!h.mails.some(m => m.to === 'ops@contesta.test'), 'no debe ir al correo interno');
+});
+test('Aislamiento: agente desconocido nunca va a un cliente, solo al correo interno', () => {
+  const h = make({ CLIENTS: clients() }, { now: T });
+  h.api.onRetell(retellCall('agent_zzz', 1, {}, T));
+  assert.deepStrictEqual(h.mails.map(m => m.to), ['ops@contesta.test']);
+});
+test('Aislamiento: el consumo de A no cuenta para B', () => {
+  const h = make({ CLIENTS: clients() }, { now: T });
+  for (let i = 0; i < 4; i++) h.api.onRetell(retellCall(A, 30, {}, T)); // 120 min de A = 80 % de su prueba
+  h.api.onRetell(retellCall(B, 5, {}, T));
+  assert.ok(h.mails.some(m => m.to === 'dueno@techosuno.test' && /75 %/.test(m.subject)));
+  assert.ok(!h.mails.some(m => m.to === 'owner@plumbingtwo.test' && /%/.test(m.subject)), 'B no debe recibir avisos de consumo');
+});
+test('Duplicado: el mismo call_id no genera segundo aviso ni segunda fila', () => {
+  const h = make({ CLIENTS: clients() }, { now: T });
+  const c = retellCall(A, 2, {}, T); h.api.onRetell(c); const r = h.api.onRetell(c);
+  assert.ok(r.duplicate); assert.strictEqual(h.mails.length, 1); assert.strictEqual(h.db[h.api.DB.llamadas].length, 1);
+});
+test('Spam: se registra pero no molesta al dueño', () => {
+  const h = make({ CLIENTS: clients() }, { now: T });
+  h.api.onRetell(retellCall(A, 1, { is_spam: true }, T));
+  assert.strictEqual(h.mails.length, 0); assert.strictEqual(h.db[h.api.DB.llamadas].length, 1);
+});
+test('Prueba: avisos 75/90/100 % una sola vez cada uno, sin cargos', () => {
+  const h = make({ CLIENTS: clients() }, { now: T });
+  [60, 55, 25, 15, 10].forEach(m => h.api.onRetell(retellCall(A, m, {}, T))); // 60,115,140,155,165
+  const subj = h.mails.filter(m => m.to === 'dueno@techosuno.test' && /%/.test(m.subject)).map(m => m.subject);
+  assert.deepStrictEqual(subj, ['Ha usado el 75 % de sus minutos', 'Ha usado el 90 % de sus minutos', 'Ha usado el 100 % de sus minutos']);
+  assert.strictEqual(h.stripeCalls.length, 0, 'nunca se cobra en prueba');
+});
+test('Prueba: al llegar a 150 min se avisa fin + pausa (vuelve su buzón) y se pide pausar en Retell una vez', () => {
+  const h = make({ CLIENTS: clients() }, { now: T });
+  [100, 60, 10].forEach(m => h.api.onRetell(retellCall(A, m, {}, T)));
+  const fin = h.mails.find(m => /100 %/.test(m.subject));
+  assert.ok(/ha terminado y no se le cobrará nada/.test(fin.body) && /buzón de voz/.test(fin.body) && fin.body.includes('https://buy.stripe.test/x'));
+  assert.strictEqual(h.mails.filter(m => /^PAUSAR prueba/.test(m.subject)).length, 1);
+});
+test('Prueba: los minutos cuentan desde trial_start, no desde el mes anterior', () => {
+  const h = make({ CLIENTS: clients() }, { now: T });
+  h.api.onRetell(retellCall(A, 140, {}, '2026-11-25T18:00:00Z')); // antes de empezar la prueba
+  h.api.onRetell(retellCall(A, 10, {}, T));
+  assert.ok(!h.mails.some(m => /%/.test(m.subject)), 'no debe contar minutos anteriores a la prueba');
+});
+test('Prueba por tiempo: avisos a 7 y 2 días y fin a los 30 días, cada uno una vez', () => {
+  const h = make({ CLIENTS: clients() }, { now: '2026-12-24T15:00:00Z' }); // día 23
+  h.api.revisarPruebas(); h.api.revisarPruebas();
+  h.setNow('2026-12-29T15:00:00Z'); h.api.revisarPruebas();             // día 28
+  h.setNow('2026-12-31T15:00:00Z'); h.api.revisarPruebas(); h.api.revisarPruebas(); // día 30
+  const s = h.mails.map(m => m.to + ' | ' + m.subject);
+  assert.deepStrictEqual(s, ['dueno@techosuno.test | Le quedan 7 días de prueba gratis', 'dueno@techosuno.test | Le quedan 2 días de prueba gratis',
+    'dueno@techosuno.test | Su prueba gratis ha terminado', 'ops@contesta.test | PAUSAR prueba: Techos Uno']);
+});
+test('Pago con minutos extra aceptados: cobra $0.30 por minuto completo, con tope $45', () => {
+  const h = make({ CLIENTS: clients() }, { now: T });
+  h.api.onRetell(retellCall(B, 400, {}, T)); h.api.onRetell(retellCall(B, 10.7, {}, T)); // 10 min extra completos
+  const ii = h.stripeCalls.filter(c => c.url.endsWith('invoiceitems'));
+  assert.strictEqual(ii.length, 1); assert.strictEqual(ii[0].payload.amount, '300'); assert.strictEqual(ii[0].payload.customer, 'cus_B');
+  h.api.onRetell(retellCall(B, 500, {}, T)); // muy por encima del tope
+  const total = h.stripeCalls.filter(c => c.url.endsWith('invoiceitems')).reduce((s, c) => s + Number(c.payload.amount), 0);
+  assert.strictEqual(total, 4500, 'tope $45');
+});
+test('Pago sin minutos extra: nunca se cobra extra, se sigue contestando y al 150 % avisa internamente (no al cliente)', () => {
+  const h = make({ CLIENTS: clients({ [B]: { name: 'Plumbing Two', owner_email: 'owner@plumbingtwo.test', lang: 'en', overage: false, included: 400, period_day: 1, trial: false } }) }, { now: T });
+  h.api.onRetell(retellCall(B, 610, {}, T));
+  assert.strictEqual(h.stripeCalls.length, 0);
+  assert.ok(h.mails.some(m => m.to === 'owner@plumbingtwo.test' && /keep answering your calls at no extra cost/.test(m.body)));
+  const g = h.mails.filter(m => /^Revisar costo/.test(m.subject));
+  assert.strictEqual(g.length, 1); assert.strictEqual(g[0].to, 'ops@contesta.test');
+});
+test('Alta: validarClientes detecta destino interno, email compartido, overage sin decidir y prueba sin fecha', () => {
+  const h = make({ CLIENTS: JSON.stringify({
+    agent_1: { name: 'X', owner_email: 'ops@contesta.test', lang: 'es', overage: false, trial: true, trial_start: '2026-12-01' },
+    agent_2: { name: 'Y', owner_email: 'ops@contesta.test', lang: 'es', trial: true },
+    nope:    { name: 'Z', owner_email: 'z@z.test', lang: 'fr', overage: true, period_day: 3 } }) });
+  const p = h.api.validarClientes().join('\n');
+  ['X: owner_email es el correo interno', 'Y: comparte owner_email', 'Y: overage debe ser', 'Y: prueba sin trial_start',
+   'Z: la clave debe ser el agent_id', 'Z: lang debe ser', 'Z: overage=true exige stripe_customer'].forEach(x => assert.ok(p.includes(x), 'falta: ' + x));
+  const ok = make({ CLIENTS: clients() }); assert.strictEqual(ok.api.validarClientes().length, 0);
+});
+test('Informe semanal: cada dueño recibe solo sus llamadas', () => {
+  const h = make({ CLIENTS: clients() }, { now: T });
+  h.api.onRetell(retellCall(A, 2, {}, T)); h.api.onRetell(retellCall(A, 3, {}, T)); h.api.onRetell(retellCall(B, 4, {}, T));
+  h.mails.length = 0; h.api.informeSemanal();
+  const a = h.mails.find(m => m.to === 'dueno@techosuno.test'), b = h.mails.find(m => m.to === 'owner@plumbingtwo.test');
+  assert.ok(/Llamadas contestadas: 2/.test(a.body) && /Minutos usados: 5/.test(a.body));
+  assert.ok(/Calls answered: 1/.test(b.body) && /Minutes used: 4/.test(b.body));
+});
+test('Métricas: no cuentan como leads los prospectos de prueba (Descartado)', () => {
+  const h = make({ CLIENTS: '{}' }, { now: T });
+  h.api.onLead({ business: 'Real', email: 'a@a.test' });
+  const real = h.db[h.api.DB.prospectos][0];
+  h.db[h.api.DB.prospectos].push({ id: 't', created_time: real.created_time, properties: Object.assign({}, real.properties, { Estado: { status: { name: 'Descartado' } } }) });
+  h.api.metricasSemanales();
+  const m = h.db[h.api.DB.metricas][0].properties;
+  assert.strictEqual(m['Leads nuevos semana'].number, 1);
+});
+
+results.forEach(r => console.log(r[0] + '  ' + r[1]));
+const f = results.filter(r => r[0] === 'FALLA').length;
+console.log(`\n${results.length - f}/${results.length} pruebas pasan`);
+process.exit(f ? 1 : 0);
