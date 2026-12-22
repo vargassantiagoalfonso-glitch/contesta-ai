@@ -6,6 +6,8 @@
   "scripts": {
     "build": "wrangler deploy --dry-run --outdir dist",
     "test": "npm run build && node --test --test-reporter=spec test/*.test.js",
+    "sandbox:local": "node pruebas/nube.mjs --local",
+    "sandbox:temporal": "node pruebas/nube.mjs --temporal",
     "deploy:pruebas": "wrangler deploy",
     "deploy:produccion": "wrangler deploy --env produccion"
   },

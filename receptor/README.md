@@ -9,7 +9,7 @@ Stripe  ─ Stripe-Signature  ──┼─► Worker ─► bandeja duradera ─
 Web     ─ Turnstile + límites ┘   (rechaza)   (duplicados y reintentos)   (puente.gs)
 ```
 
-**Estado: probado en local. No está desplegado y producción sigue como antes.**
+**Estado: probado en local y en el entorno aislado local. No está desplegado y producción sigue como antes.**
 
 ## Reglas
 
@@ -39,6 +39,22 @@ cd receptor && npm ci && npm test            # Worker en workerd + código real 
 node automatizacion/tests/receptor.test.js   # lógica de negocio del Apps Script
 ```
 
+### Entorno aislado
+
+`contesta-ai-sandbox-receptor` ejecuta el código real de `src/` con Google sustituido por un puente simulado, llamadas y
+facturas inventadas y secretos aleatorios que se destruyen al terminar. No toca la cuenta de Cloudflare, ni su subdominio,
+ni producción.
+
+```
+cd receptor && npm run sandbox:local       # en este equipo
+cd receptor && npm run sandbox:temporal    # en Cloudflare, con una cuenta temporal
+```
+
+La opción temporal usa `wrangler deploy --temporary`: una cuenta anónima sin usuario ni tarjeta que Cloudflare elimina
+antes de 60 minutos si nadie la reclama. Crearla implica aceptar sus términos, así que exige
+`ACEPTO_TERMINOS_CLOUDFLARE=si`. En GitHub Actions (`.github/workflows/receptor.yml`) está en `no` hasta que lo autorice
+el titular. El enlace para reclamar la cuenta y los secretos nunca se escriben en el registro.
+
 ## Secretos
 
 Los pone una persona en el panel del proveedor, nunca en el repositorio, el chat ni una URL.
@@ -56,10 +72,10 @@ Los pone una persona en el panel del proveedor, nunca en el repositorio, el chat
 
 Cada paso se puede deshacer sin tocar los demás.
 
-1. **Worker de pruebas.** Cloudflare > Workers > Import repository: directorio raíz `receptor`, build `npm test`, deploy
-   `npx wrangler deploy`. Sin secretos responde 503 a todo, así que es seguro. Después, poner los secretos.
-   Cloudflare crea en ese paso un token de despliegue. Antes, cambiar el subdominio de la cuenta (Workers & Pages >
-   Account details) a uno sin nombre personal: aparece en la URL pública del formulario.
+1. **Worker de pruebas permanente**, solo cuando haga falta probar con las firmas reales de Retell y Stripe. Se llama
+   `contesta-ai-receptor-pruebas`, sin secretos responde 503 a todo y requiere autorización: crear el Worker y su token de
+   despliegue. El subdominio de la cuenta no se cambia. Como lleva un nombre personal, esa URL solo se da a Retell y
+   Stripe; el formulario público no pasa al receptor hasta tener una dirección sin ese nombre.
 2. **Apps Script.** Añadir `puente.gs`, actualizar `receptor-apps-script.gs`, poner `PUENTE_SECRETO`, `RECEPTOR_URL` y
    `RECEPTOR_ADMIN`, y publicar una versión nueva con la misma URL. La entrada antigua sigue abierta: nada cambia todavía.
 3. **Probar con servicios reales en modo prueba:** evento de prueba desde Stripe sandbox, una llamada de prueba en Retell y
@@ -83,6 +99,6 @@ Cada paso se puede deshacer sin tocar los demás.
 
 - `workers.dev` no permite reglas de firewall. Un ataque masivo podría agotar las 100 000 peticiones diarias gratuitas;
   Retell reintenta 3 veces y Stripe varios días. Con dominio propio se añade una regla de límite.
-- La API actual de Stripe ya no incluye la comisión en la factura. Las comisiones no se anotan solas hasta que
-  `registrarPago_` las pida con `STRIPE_KEY`.
+- La API actual de Stripe ya no incluye la comisión en la factura. `comisionStripe_` la pide por `invoice_payments` con
+  `STRIPE_KEY`; está probado con datos simulados, no con un pago real.
 - Entre enviar un correo y anotar que se envió hay un instante en que un fallo de Google podría repetirlo.

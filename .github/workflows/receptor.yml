@@ -1,0 +1,38 @@
+name: Receptor
+on:
+  push:
+    branches: [claude/project-thread-gvgiz0]
+    paths: ['receptor/**', 'automatizacion/**', '.github/workflows/receptor.yml']
+permissions:
+  contents: read
+concurrency:
+  group: receptor
+  cancel-in-progress: false
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # "si" crea una cuenta temporal y anónima de Cloudflare y acepta sus términos. Solo con autorización del titular.
+      ACEPTO_TERMINOS_CLOUDFLARE: 'no'
+      WRANGLER_SEND_METRICS: 'false'
+    defaults:
+      run:
+        working-directory: receptor
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm ci
+      - name: Lógica de negocio del Apps Script
+        run: node ../automatizacion/tests/receptor.test.js
+      - name: Receptor de punta a punta
+        run: npm test
+      - name: Entorno aislado local
+        run: npm run sandbox:local
+      - name: Entorno temporal de Cloudflare
+        if: env.ACEPTO_TERMINOS_CLOUDFLARE == 'si'
+        run: npm run sandbox:temporal
