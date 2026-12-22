@@ -1,7 +1,7 @@
 // Arnés de pruebas del receptor Apps Script en Node: simula Google (Mail, Properties, UrlFetch),
 // Notion (bases en memoria) y Stripe. No toca producción ni envía nada real.
-const fs = require('fs'), vm = require('vm'), path = require('path');
-const SRC = fs.readFileSync(path.join(__dirname, '..', 'receptor-apps-script.gs'), 'utf8');
+const fs = require('fs'), vm = require('vm'), path = require('path'), crypto = require('crypto');
+const SRC = ['receptor-apps-script.gs', 'puente.gs'].map(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n');
 
 function make(props = {}, opts = {}) {
   const store = Object.assign({ OPS_EMAIL: 'ops@contesta.test', NOTION_TOKEN: 'x', STRIPE_KEY: 'sk_test_x', COSTO_MIN: '0.13' }, props);
@@ -21,6 +21,7 @@ function make(props = {}, opts = {}) {
     return true;
   };
   const fetch = (url, o = {}) => {
+    if (opts.fetch) { const r = opts.fetch(url, o); if (r) return { getResponseCode: () => r.code, getContentText: () => r.body }; }
     let code = 200, body = {};
     if (url.startsWith('https://api.notion.com/v1/')) {
       const p = url.slice(26), pl = o.payload ? JSON.parse(o.payload) : {};
@@ -37,7 +38,9 @@ function make(props = {}, opts = {}) {
     return { getResponseCode: () => code, getContentText: () => JSON.stringify(body) };
   };
   const ctx = {
-    PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in store ? store[k] : null), setProperty: (k, v) => { store[k] = String(v); } }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in store ? store[k] : null), setProperty: (k, v) => { store[k] = String(v); },
+      deleteProperty: k => { delete store[k]; }, getProperties: () => Object.assign({}, store) }) },
+    LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock: () => {} }) },
     MailApp: { sendEmail: (to, subject, body) => mails.push({ to, subject, body }) },
     UrlFetchApp: { fetch },
     CacheService: { getScriptCache: () => { const c = {}; return { get: k => c[k], put: (k, v) => { c[k] = v; } }; } },
@@ -49,7 +52,9 @@ function make(props = {}, opts = {}) {
       const g = t => parts.find(x => x.type === t).value;
       if (f === 'H') return String(Number(g('hour')));
       if (f === 'u') return String({ Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 }[g('weekday')]);
-      return `${g('year')}-${g('month')}-${g('day')}`; }, getUuid: () => 'uuid' },
+      return `${g('year')}-${g('month')}-${g('day')}`; }, getUuid: () => 'uuid',
+      // Como Google: devuelve bytes con signo.
+      Charset: { UTF_8: 'utf8' }, computeHmacSha256Signature: (t, k) => [...new Int8Array(crypto.createHmac('sha256', k).update(t, 'utf8').digest())] },
     ScriptApp: { getProjectTriggers: () => [], getService: () => ({ getUrl: () => 'https://script.test/exec' }) },
     console,
   };
@@ -58,7 +63,7 @@ function make(props = {}, opts = {}) {
   class FakeDate extends RealDate { constructor(...a) { if (a.length) super(...a); else super(now.getTime()); } static now() { return now.getTime(); } }
   ctx.Date = FakeDate;
   vm.createContext(ctx);
-  vm.runInContext(SRC + '\n;this.__api={doPost,onRetell,onStripe,onLead,checkUsage_,revisarPruebas,validarClientes,metricasSemanales,informeSemanal,DB};', ctx);
+  vm.runInContext(SRC + '\n;this.__api={doPost,onRetell,onStripe,onLead,checkUsage_,revisarPruebas,validarClientes,metricasSemanales,informeSemanal,vigilarReceptor,DB};', ctx);
   return { api: ctx.__api, mails, stripeCalls, db, store, setNow: d => { now = new Date(d); } };
 }
 

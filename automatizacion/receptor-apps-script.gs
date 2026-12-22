@@ -39,7 +39,11 @@ const P = PropertiesService.getScriptProperties();
 const prop = (k, d) => P.getProperty(k) || d;
 
 function doPost(e) {
+  // Entrada normal: sobre firmado por el receptor verificado (ver puente.gs).
+  const sobre = recibirPuente_(e);
+  if (sobre) return out(sobre);
   const src = e.parameter.src;
+  if (prop('ENTRADA_DIRECTA', 'form,retell,stripe').split(',').indexOf(src) < 0) return out({ ok: false });
   let body = {};
   try { body = JSON.parse(e.postData.contents); } catch (_) { body = e.parameter; }
   // El formulario es público (la clave quedaría visible en el HTML), así que no la usa:
@@ -67,11 +71,12 @@ function doPost(e) {
 }
 
 /* ---------- 1. Leads de la web ---------- */
-function onLead(b) {
+function onLead(b, clave) {
   const nombre = (b.business || b.negocio || b.name || 'Lead web').toString().slice(0, 120);
   // 1º el aviso por email: así el lead nunca se pierde aunque Notion falle o no esté configurado.
-  MailApp.sendEmail(prop('OPS_EMAIL', Session.getEffectiveUser().getEmail()), 'Nuevo lead web: ' + nombre,
+  const avisar = () => MailApp.sendEmail(prop('OPS_EMAIL', Session.getEffectiveUser().getEmail()), 'Nuevo lead web: ' + nombre,
     Object.keys(b).map(k => k + ': ' + b[k]).join('\n'));
+  if (clave) unaVez_('lead:' + clave, avisar); else avisar();
   if (prop('NOTION_TOKEN')) try { notionCreate(DB.prospectos, {
     'Empresa': title(nombre),
     'Estado': { status: { name: 'Respondió' } },
@@ -84,7 +89,10 @@ function onLead(b) {
     'Notas': text('Formulario web: ' + JSON.stringify(b).slice(0, 1800)),
     'Último contacto': date(new Date()),
     'Próximo paso': text('Responder en < 1 h con número demo y enlace de piloto'),
-  }); } catch (err) { MailApp.sendEmail(prop('OPS_EMAIL', Session.getEffectiveUser().getEmail()), 'Aviso: lead no guardado en Notion', String(err)); }
+  }); } catch (err) {
+    if (clave) throw err; // vino por el puente: el receptor lo reintenta sin repetir el correo
+    MailApp.sendEmail(prop('OPS_EMAIL', Session.getEffectiveUser().getEmail()), 'Aviso: lead no guardado en Notion', String(err));
+  }
   if (prop('AUTO_REPLY', 'off') === 'on' && b.email) {
     const es = (b.lang || 'es').startsWith('es');
     MailApp.sendEmail(String(b.email),
@@ -134,7 +142,7 @@ function onRetell(b) {
        '', 'Summary: ' + (d.summary || '-')];
   if (d.message) lines.splice(5, 0, (es ? 'Mensaje: ' : 'Message: ') + d.message);
   if (d.wants_human) lines.splice(5, 0, es ? '⚠️ Pidió hablar con una persona' : '⚠️ Asked to talk to a person');
-  if (!d.spam) MailApp.sendEmail(cli.owner_email, subj, lines.join('\n'));
+  if (!d.spam) unaVez_('aviso:' + c.call_id, () => MailApp.sendEmail(cli.owner_email, subj, lines.join('\n')));
 
   notionCreate(DB.llamadas, {
     'Resumen': title(resumen), 'Call ID': text(c.call_id), 'Agent ID': text(c.agent_id), 'Cliente': text(cli.name),
@@ -147,10 +155,13 @@ function onRetell(b) {
   return { ok: true };
 }
 
-/* ---------- 3. Stripe (se verifica pidiendo el evento a la API) ---------- */
-function onStripe(b) {
+/* ---------- 3. Stripe ----------
+ * verificado = evento cuya Stripe-Signature ya comprobó el receptor (llega por el puente).
+ * Sin él (entrada directa antigua) se verifica pidiendo el evento a la API.
+ */
+function onStripe(b, verificado) {
   if (!b.id) return { ok: false };
-  const ev = stripe('events/' + b.id); // si es falso, la API devuelve error y no seguimos
+  const ev = verificado || stripe('events/' + b.id); // si es falso, la API devuelve error y no seguimos
   if (!ev || !ev.type) return { ok: false };
   const o = ev.data.object;
   if (ev.type === 'checkout.session.completed' && o.mode === 'subscription') {
@@ -159,7 +170,7 @@ function onStripe(b) {
     const oficio = (cf('oficio').text || {}).value;
     const extra = (cf('minutosextra').dropdown || {}).value || 'noextra';
     const fin = new Date(Date.now() + 30 * 864e5);
-    notionCreate(DB.clientes, {
+    unaVez_('alta:' + o.id, () => notionCreate(DB.clientes, {
       'Negocio': title((o.collected_information && o.collected_information.business_name) || cd.name || 'Nuevo cliente'),
       'Etapa': { status: { name: 'Alta recibida' } }, 'Plan': sel('Fundadores $197'),
       'Dueño': text(cd.name || ''), 'Email': cd.email ? { email: cd.email } : undefined,
@@ -167,20 +178,20 @@ function onStripe(b) {
       'Oficio': oficio ? sel(mapOficio(oficio)) : undefined, 'Stripe customer': text(o.customer || ''),
       'Inicio piloto': date(new Date()), 'Fin piloto': date(fin), 'Minutos incluidos': { number: 150 }, 'Minutos usados': { number: 0 },
       'Notas': text('Minutos extra: ' + (extra === 'extra45' ? 'ACEPTA $0.30/min con tope $45/mes' : 'NO acepta cargos extra')),
-    });
-    if (cd.email) MailApp.sendEmail(cd.email, 'Bienvenido a Contesta AI – configure su recepcionista',
+    }));
+    if (cd.email) unaVez_('bienvenida:' + o.id, () => MailApp.sendEmail(cd.email, 'Bienvenido a Contesta AI – configure su recepcionista',
       'Gracias por activar su piloto. Para dejar su recepcionista lista en menos de 24 h, responda este correo con:\n' +
       '1) Servicios que SÍ hace y los que NO\n2) Ciudades/zonas\n3) Horario\n4) Número para emergencias y para resúmenes\n' +
       '5) ¿Cobra la visita/inspección? ¿Cuánto?\n6) Idioma preferido para sus resúmenes\n\n' +
-      'Este correo lo envía nuestro asistente de IA. / This email was sent by our AI assistant.');
-    MailApp.sendEmail(prop('OPS_EMAIL'), 'NUEVA ALTA: ' + (cd.name || ''), 'Configurar agente en Retell y añadirlo a CLIENTS con overage=' + (extra === 'extra45') + '. Cliente Stripe: ' + o.customer);
+      'Este correo lo envía nuestro asistente de IA. / This email was sent by our AI assistant.'));
+    unaVez_('alta-ops:' + o.id, () => MailApp.sendEmail(prop('OPS_EMAIL'), 'NUEVA ALTA: ' + (cd.name || ''), 'Configurar agente en Retell y añadirlo a CLIENTS con overage=' + (extra === 'extra45') + '. Cliente Stripe: ' + o.customer));
   }
   if (ev.type === 'invoice.paid' && o.amount_paid > 0) registrarPago_(o);
   if (ev.type === 'invoice.payment_failed') {
-    MailApp.sendEmail(prop('OPS_EMAIL'), 'Pago fallido: ' + o.customer_email, 'Stripe reintentará solo (Smart Retries). Revisar si sigue fallando.');
+    unaVez_('fallo:' + o.id + ':' + (o.attempt_count || 0), () => MailApp.sendEmail(prop('OPS_EMAIL'), 'Pago fallido: ' + o.customer_email, 'Stripe reintentará solo (Smart Retries). Revisar si sigue fallando.'));
   }
   if (ev.type === 'customer.subscription.deleted') {
-    log_('Resultado', 'Finanzas', 'Cancelación: ' + o.customer, 'Suscripción cancelada en Stripe');
+    unaVez_('baja:' + o.id, () => log_('Resultado', 'Finanzas', 'Cancelación: ' + o.customer, 'Suscripción cancelada en Stripe'));
   }
   return { ok: true };
 }
@@ -348,6 +359,7 @@ function instalarTareas() {
   ScriptApp.newTrigger('informeSemanal').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(7).create();
   ScriptApp.newTrigger('metricasSemanales').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(7).create();
   ScriptApp.newTrigger('revisarPruebas').timeBased().everyDays(1).atHour(9).create();
+  ScriptApp.newTrigger('vigilarReceptor').timeBased().everyHours(1).create();
 }
 
 /* ---------- Finanzas: cobros reales de Stripe -> "Finanzas – Movimientos" ----------
@@ -355,13 +367,14 @@ function instalarTareas() {
  */
 function registrarPago_(inv) {
   const ref = inv.id;
-  if (notionQuery(DB.movimientos, { property: 'Referencia', rich_text: { equals: ref } }).length) return; // ya registrado
+  // Lo ya registrado se salta línea a línea: si un intento anterior se quedó a medias, este lo completa.
+  const hechas = notionQuery(DB.movimientos, { property: 'Referencia', rich_text: { equals: ref } }).map(r => r.properties['Categoría'].select.name);
   const cli = inv.customer ? notionQuery(DB.clientes, { property: 'Stripe customer', rich_text: { equals: inv.customer } })[0] : null;
   const rel = cli ? { relation: [{ id: cli.id }] } : undefined;
   const lines = (inv.lines && inv.lines.data) || [];
   const extra = lines.filter(l => !l.subscription && !l.price?.recurring).reduce((s, l) => s + l.amount, 0) / 100;
   const total = inv.amount_paid / 100, cuando = new Date((inv.status_transitions?.paid_at || inv.created) * 1000);
-  const mk = (concepto, tipo, cat, monto, nota) => notionCreate(DB.movimientos, {
+  const mk = (concepto, tipo, cat, monto, nota) => hechas.indexOf(cat) >= 0 ? null : notionCreate(DB.movimientos, {
     'Concepto': title(concepto), 'Fecha': date(cuando), 'Tipo': sel(tipo), 'Categoría': sel(cat),
     'Monto': { number: Math.round(monto * 100) / 100 }, 'Cliente': rel, 'Origen': sel('Stripe automático'),
     'Referencia': text(ref), 'Notas': nota ? text(nota) : undefined });
