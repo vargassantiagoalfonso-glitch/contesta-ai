@@ -13,8 +13,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      # "si" crea una cuenta temporal y anónima de Cloudflare y acepta sus términos. Solo con autorización del titular.
-      ACEPTO_TERMINOS_CLOUDFLARE: 'no'
       WRANGLER_SEND_METRICS: 'false'
     defaults:
       run:
@@ -31,8 +29,5 @@ jobs:
         run: node ../automatizacion/tests/receptor.test.js
       - name: Receptor de punta a punta
         run: npm test
-      - name: Entorno aislado local
-        run: npm run sandbox:local
-      - name: Entorno temporal de Cloudflare
-        if: env.ACEPTO_TERMINOS_CLOUDFLARE == 'si'
-        run: npm run sandbox:temporal
+      - name: Entorno aislado
+        run: npm run sandbox

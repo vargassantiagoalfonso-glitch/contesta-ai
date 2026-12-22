@@ -46,13 +46,9 @@ function doPost(e) {
   if (prop('ENTRADA_DIRECTA', 'form,retell,stripe').split(',').indexOf(src) < 0) return out({ ok: false });
   let body = {};
   try { body = JSON.parse(e.postData.contents); } catch (_) { body = e.parameter; }
-  // El formulario es público (la clave quedaría visible en el HTML), así que no la usa:
-  // se protege con campo trampa, datos mínimos y un tope de envíos por hora.
+  // El formulario es público (una clave quedaría visible en el HTML): formulario.gs valida, limita y descarta duplicados.
   if (src === 'form') {
-    if (body.website || !(body.email || body.phone)) return out({ ok: true });
-    const c = CacheService.getScriptCache(), n = Number(c.get('form_n') || 0);
-    if (n >= 30) return out({ ok: false, error: 'rate' });
-    c.put('form_n', String(n + 1), 3600);
+    try { return out(recibirFormulario_(body)); } catch (err) { log_('Problema', 'Automatización', 'Error en el formulario', sinDatos_(err)); return out({ ok: false, error: 'proceso' }); }
   } else if ((e.parameter.k || '') !== prop('WEBHOOK_KEY', '__unset__')) {
     // Retell firma en cabeceras (Apps Script no las ve). Sin clave solo se aceptan llamadas de agentes nuestros.
     const ag = body && body.call && body.call.agent_id;
@@ -62,50 +58,14 @@ function doPost(e) {
   try {
     if (src === 'retell') return out(onRetell(body));
     if (src === 'stripe') return out(onStripe(body));
-    if (src === 'form')   return out(onLead(body));
     return out({ ok: false, error: 'src desconocido' });
   } catch (err) {
-    log_('Problema', 'Automatización', 'Error en receptor (' + src + ')', String(err));
+    log_('Problema', 'Automatización', 'Error en receptor (' + src + ')', sinDatos_(err));
     return out({ ok: false });
   }
 }
 
-/* ---------- 1. Leads de la web ---------- */
-function onLead(b, clave) {
-  const nombre = (b.business || b.negocio || b.name || 'Lead web').toString().slice(0, 120);
-  // 1º el aviso por email: así el lead nunca se pierde aunque Notion falle o no esté configurado.
-  const avisar = () => MailApp.sendEmail(prop('OPS_EMAIL', Session.getEffectiveUser().getEmail()), 'Nuevo lead web: ' + nombre,
-    Object.keys(b).map(k => k + ': ' + b[k]).join('\n'));
-  if (clave) unaVez_('lead:' + clave, avisar); else avisar();
-  if (prop('NOTION_TOKEN')) try { notionCreate(DB.prospectos, {
-    'Empresa': title(nombre),
-    'Estado': { status: { name: 'Respondió' } },
-    'Fuente': sel('Inbound'),
-    'Prioridad': sel('Alta'),
-    'Email': b.email ? { email: String(b.email) } : undefined,
-    'Teléfono': b.phone ? { phone_number: String(b.phone) } : undefined,
-    'Oficio': b.trade ? sel(mapOficio(b.trade)) : undefined,
-    'Ciudad': text(b.city || ''),
-    'Notas': text('Formulario web: ' + JSON.stringify(b).slice(0, 1800)),
-    'Último contacto': date(new Date()),
-    'Próximo paso': text('Responder en < 1 h con número demo y enlace de piloto'),
-  }); } catch (err) {
-    if (clave) throw err; // vino por el puente: el receptor lo reintenta sin repetir el correo
-    MailApp.sendEmail(prop('OPS_EMAIL', Session.getEffectiveUser().getEmail()), 'Aviso: lead no guardado en Notion', String(err));
-  }
-  if (prop('AUTO_REPLY', 'off') === 'on' && b.email) {
-    const es = (b.lang || 'es').startsWith('es');
-    MailApp.sendEmail(String(b.email),
-      es ? 'Su recepcionista bilingüe – siguiente paso' : 'Your bilingual receptionist – next step',
-      es ? 'Gracias por escribir. Llame a nuestra línea de demostración para oír cómo contestaría sus llamadas: ' + prop('DEMO_NUMBER', '') +
-           '\nSi le convence, active su piloto gratis de 30 días (sin tarjeta): ' + prop('PILOT_LINK', '') +
-           '\n\nEsta respuesta la envía nuestro asistente de IA; responda a este correo y le atendemos.'
-         : 'Thanks for reaching out. Call our demo line to hear how your calls would be answered: ' + prop('DEMO_NUMBER', '') +
-           '\nIf you like it, start your free 30-day pilot (no card): ' + prop('PILOT_LINK', '') +
-           '\n\nThis reply was sent by our AI assistant; just reply and we will help.');
-  }
-  return { ok: true };
-}
+/* ---------- 1. Leads de la web: ver formulario.gs ---------- */
 
 /* ---------- 2. Llamadas de Retell (evento call_analyzed) ---------- */
 function onRetell(b) {
@@ -488,6 +448,10 @@ function stripe(path) {
   const r = UrlFetchApp.fetch('https://api.stripe.com/v1/' + path,
     { headers: { Authorization: 'Bearer ' + prop('STRIPE_KEY') }, muteHttpExceptions: true });
   return r.getResponseCode() === 200 ? JSON.parse(r.getContentText()) : null;
+}
+/** Quita correos, teléfonos y claves de un error antes de registrarlo. */
+function sinDatos_(err) {
+  return String(err).replace(/[^\s@"':]+@[^\s@"',]+/g, '[correo]').replace(/\+?\d[\d\s().-]{6,}\d/g, '[número]').replace(/\b(ntn|secret|sk|rk|whsec|key)_\w+/g, '[clave]');
 }
 function log_(tipo, frente, entrada, detalle) {
   try { notionCreate(DB.registro, { 'Entrada': title(entrada), 'Tipo': sel(tipo), 'Frente': sel(frente), 'Fecha': date(new Date()), 'Detalle': text(detalle.slice(0, 1900)) }); }

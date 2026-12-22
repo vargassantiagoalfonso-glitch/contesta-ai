@@ -1,11 +1,11 @@
 // Arnés de pruebas del receptor Apps Script en Node: simula Google (Mail, Properties, UrlFetch),
 // Notion (bases en memoria) y Stripe. No toca producción ni envía nada real.
 const fs = require('fs'), vm = require('vm'), path = require('path'), crypto = require('crypto');
-const SRC = ['receptor-apps-script.gs', 'puente.gs'].map(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n');
+const SRC = ['receptor-apps-script.gs', 'puente.gs', 'formulario.gs'].map(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n');
 
 function make(props = {}, opts = {}) {
   const store = Object.assign({ OPS_EMAIL: 'ops@contesta.test', NOTION_TOKEN: 'x', STRIPE_KEY: 'sk_test_x', COSTO_MIN: '0.13' }, props);
-  const mails = [], stripeCalls = [], db = {};
+  const mails = [], stripeCalls = [], db = {}, cache = {};
   let now = opts.now ? new Date(opts.now) : new Date();
   const pageId = () => 'p' + Math.random().toString(36).slice(2, 10);
   const val = (p) => p == null ? null : p.rich_text ? p.rich_text.map(t => t.text.content).join('') : p.title ? p.title.map(t => t.text.content).join('') :
@@ -42,9 +42,9 @@ function make(props = {}, opts = {}) {
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in store ? store[k] : null), setProperty: (k, v) => { store[k] = String(v); },
       deleteProperty: k => { delete store[k]; }, getProperties: () => Object.assign({}, store) }) },
     LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock: () => {} }) },
-    MailApp: { sendEmail: (to, subject, body) => mails.push({ to, subject, body }) },
+    MailApp: { sendEmail: (to, subject, body) => { if (opts.correoCaido && opts.correoCaido()) throw new Error('Service invoked too many times: email'); mails.push({ to, subject, body }); } },
     UrlFetchApp: { fetch },
-    CacheService: { getScriptCache: () => { const c = {}; return { get: k => c[k], put: (k, v) => { c[k] = v; } }; } },
+    CacheService: { getScriptCache: () => ({ get: k => cache[k], put: (k, v) => { cache[k] = v; } }) },
     Session: { getEffectiveUser: () => ({ getEmail: () => 'ops@contesta.test' }) },
     ContentService: { createTextOutput: s => ({ s, setMimeType() { return this; } }), MimeType: { JSON: 'json' } },
     Logger: { log: () => {} },
@@ -64,7 +64,7 @@ function make(props = {}, opts = {}) {
   class FakeDate extends RealDate { constructor(...a) { if (a.length) super(...a); else super(now.getTime()); } static now() { return now.getTime(); } }
   ctx.Date = FakeDate;
   vm.createContext(ctx);
-  vm.runInContext(SRC + '\n;this.__api={doPost,onRetell,onStripe,onLead,checkUsage_,revisarPruebas,validarClientes,metricasSemanales,informeSemanal,vigilarReceptor,registrarPago_,DB};', ctx);
+  vm.runInContext(SRC + '\n;this.__api={doPost,onRetell,onStripe,onLead,checkUsage_,revisarPruebas,validarClientes,metricasSemanales,informeSemanal,vigilarReceptor,registrarPago_,sinDatos_,DB};', ctx);
   return { api: ctx.__api, mails, stripeCalls, db, store, setNow: d => { now = new Date(d); } };
 }
 

@@ -31,23 +31,29 @@ function recibirPuente_(e) {
   const manejar = { retell: onRetell, stripe: b => onStripe(b, b), form: b => onLead(b, s.clave) }[s.src];
   if (!manejar) return no('origen');
 
-  const marca = 'pu_' + s.clave, lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return no('ocupado');
+  const r = procesarUnaVez_(s.clave, () => manejar(JSON.parse(s.datos)));
+  if (r.error === 'proceso') unaVez_('error:' + s.clave, () => log_('Problema', 'Automatización', 'Error en receptor (' + s.src + ')', s.clave + ': ' + sinDatos_(r.causa)));
+  return r.ok ? Object.assign({ clave: s.clave }, r) : no(r.error);
+}
+
+/** Procesa una clave una sola vez, aunque lleguen dos a la vez. Si falla, se podrá repetir. */
+function procesarUnaVez_(clave, manejar) {
+  const marca = 'pu_' + clave, lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, error: 'ocupado' };
   try {
     const [estado, desde] = (P.getProperty(marca) || '').split(':');
-    if (estado === 'hecho') return { ok: true, clave: s.clave, duplicado: true };
-    if (estado === 'curso' && Date.now() - Number(desde) < PUENTE_EN_CURSO_MS) return no('en_curso');
+    if (estado === 'hecho') return { ok: true, duplicado: true };
+    if (estado === 'curso' && Date.now() - Number(desde) < PUENTE_EN_CURSO_MS) return { ok: false, error: 'en_curso' };
     P.setProperty(marca, 'curso:' + Date.now());
   } finally { lock.releaseLock(); }
   try {
-    const r = manejar(JSON.parse(s.datos));
+    const r = manejar();
     if (!r || r.ok !== true) throw new Error('El manejador no confirmó');
     P.setProperty(marca, 'hecho:' + Date.now());
-    return { ok: true, clave: s.clave };
+    return { ok: true };
   } catch (err) {
-    P.deleteProperty(marca); // el Worker lo reintentará
-    unaVez_('error:' + s.clave, () => log_('Problema', 'Automatización', 'Error en receptor (' + s.src + ')', s.clave + ': ' + err));
-    return no('proceso');
+    P.deleteProperty(marca); // se reintentará
+    return { ok: false, error: 'proceso', causa: err };
   }
 }
 
@@ -70,16 +76,16 @@ function iguales_(a, b) {
   return d === 0;
 }
 
-/** Cada hora: borra marcas viejas y avisa a OPS_EMAIL (una vez al día por problema) si el receptor no está sano. */
+/** Cada hora: reintenta prospectos pendientes, borra marcas viejas y avisa a OPS_EMAIL (una vez al día por problema) si el receptor no está sano. */
 function vigilarReceptor() {
   const todas = P.getProperties(), ahora = Date.now();
   Object.keys(todas).forEach(k => {
     if (/^(pu|uv)_/.test(k) && ahora - Number(todas[k].split(':')[1]) > PUENTE_MEMORIA_MS) P.deleteProperty(k);
   });
+  const problemas = [], quedan = reintentarLeads_();
+  if (quedan) problemas.push(['leads', quedan + ' prospecto(s) de la web guardados pero sin entregar a Notion o al correo. Se reintenta cada hora.']);
   const url = prop('RECEPTOR_URL', '');
-  if (!url) return [];
-  const problemas = [];
-  try {
+  if (url) try {
     const r = UrlFetchApp.fetch(url.replace(/\/$/, '') + '/estado', { headers: { Authorization: 'Bearer ' + prop('RECEPTOR_ADMIN', '') }, muteHttpExceptions: true });
     if (r.getResponseCode() !== 200) problemas.push(['caido', 'El receptor respondió HTTP ' + r.getResponseCode()]);
     else {
@@ -90,7 +96,7 @@ function vigilarReceptor() {
         if (/^(retell|stripe):/.test(k) && s.rechazos_24h[k] >= 5) problemas.push(['rechazos_' + k, s.rechazos_24h[k] + ' rechazos "' + k + '" en 24 h: ¿clave mal puesta o alguien probando?']);
       });
     }
-  } catch (err) { problemas.push(['caido', 'No se pudo consultar el receptor: ' + err]); }
+  } catch (err) { problemas.push(['caido', 'No se pudo consultar el receptor: ' + sinDatos_(err)]); }
   const dia = new Date().toISOString().slice(0, 10);
   problemas.forEach(([tipo, detalle]) => unaVez_('alerta:' + tipo + ':' + dia, () => MailApp.sendEmail(prop('OPS_EMAIL'), 'Receptor Contesta AI: revisar', detalle)));
   return problemas;

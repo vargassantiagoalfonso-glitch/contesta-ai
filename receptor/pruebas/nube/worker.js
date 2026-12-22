@@ -1,4 +1,4 @@
-// Envoltorio SOLO para el entorno temporal: ejecuta el receptor real y, en lugar de Google, contesta un puente simulado
+// Envoltorio SOLO para el entorno de pruebas: ejecuta el receptor real y, en lugar de Google, contesta un puente simulado
 // que comprueba el sobre igual que automatizacion/puente.gs. Así nada llega al Apps Script, al correo ni a Notion.
 import { DurableObject, env as entorno } from 'cloudflare:workers';
 import receptor from '../../src/index.js';
