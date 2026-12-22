@@ -1,7 +1,7 @@
 import { verify } from 'retell-sdk/lib/webhook_auth';
 import { cuerpoCrudo, leerJson, limpio, Rechazo, secreto } from './util.js';
 
-const MAX = 2 * 1024 * 1024; // la transcripción completa viaja en el evento, aunque no se guarda
+const MAX = 8 * 1024 * 1024; // una llamada larga trae la transcripción varias veces; aquí no se guarda
 
 /** Verifica x-retell-signature (HMAC del cuerpo crudo + marca de tiempo, 5 min) con el SDK oficial. */
 export async function deRetell(request, env) {

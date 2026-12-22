@@ -21,6 +21,10 @@ prueba('Retell: datos mínimos, la transcripción y la grabación no salen del r
   await deRetell(b, llamada()); await b.vaciar();
   assert.doesNotMatch(b.sobres[0], /PRIVADA/);
 });
+prueba('Retell: una llamada muy larga (3 MB de transcripción) no se pierde', async b => {
+  const c = JSON.parse(llamada()); c.call.transcript = 'palabra '.repeat(400000);
+  assert.equal((await deRetell(b, JSON.stringify(c))).status, 200); await b.vaciar(); assert.equal(b.google.mails.length, 1); assert.ok(b.sobres[0].length < 3000);
+});
 prueba('Retell falso: conocer el agent_id no basta (sin firma, clave ajena, firma inventada)', async b => {
   const c = llamada();
   for (const o of [{ firma: null }, { clave: 'key_de_otra_cuenta_123456' }, { firma: 'v=1,d=00' }, { firma: `v=${Date.now()},d=${'0'.repeat(64)}` }, { firma: 'basura' }])

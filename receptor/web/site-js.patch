@@ -1,0 +1,79 @@
+--- a/src/site.js
++++ b/src/site.js
+@@ -1,11 +1,13 @@
+ /* Contesta AI · site script (plain, no build step needed for this file) */
+ {
+ const CONFIG = {
+-  FORM_ENDPOINT: "https://script.google.com/macros/s/AKfycbylcZ3aVF-BxWMHVNE8yelEd1P9G0pw9lxDATqRCpXrFXZrhHb2N8m8d-hEpXqdZrwa_g/exec?src=form"
++  FORM_ENDPOINT: "https://script.google.com/macros/s/AKfycbylcZ3aVF-BxWMHVNE8yelEd1P9G0pw9lxDATqRCpXrFXZrhHb2N8m8d-hEpXqdZrwa_g/exec?src=form",
++  /* Clave pública de Turnstile. Con ella, FORM_ENDPOINT debe ser https://<receptor>.workers.dev/form */
++  TURNSTILE_SITEKEY: ""
+ };
+ const TT = {
+-  es:{caller:'Cliente',detected:'Detectado',es:'Español',en:'Inglés',sent:'¡Gracias! Recibimos sus datos y le escribimos en menos de 24 horas.',pending:'¡Gracias! Estamos activando el formulario en estos días. Vuelva a intentarlo muy pronto.',err:'Algo salió mal. Inténtelo de nuevo en un momento.',invalid:'Complete los campos marcados, por favor.',contact:'Escriba su teléfono o su email, según cómo prefiere que le contactemos.',consent:'Marque la casilla para que podamos contactarle.'},
+-  en:{caller:'Caller',detected:'Detected',es:'Spanish',en:'English',sent:'Thanks! We got your details and will reach out within 24 hours.',pending:'Thanks! We are switching the form on right now. Please check back shortly.',err:'Something went wrong. Please try again in a moment.',invalid:'Please fill in the required fields.',contact:'Please add your phone or email, depending on how you want us to reach you.',consent:'Please check the box so we can contact you.'}
++  es:{caller:'Cliente',detected:'Detectado',es:'Español',en:'Inglés',sent:'¡Gracias! Recibimos sus datos y le escribimos en menos de 24 horas.',pending:'¡Gracias! Estamos activando el formulario en estos días. Vuelva a intentarlo muy pronto.',err:'Algo salió mal. Inténtelo de nuevo en un momento.',invalid:'Complete los campos marcados, por favor.',contact:'Escriba su teléfono o su email, según cómo prefiere que le contactemos.',consent:'Marque la casilla para que podamos contactarle.',human:'No pudimos comprobar que no es un robot. Inténtelo otra vez o escríbanos a contestaia.oficial@gmail.com.'},
++  en:{caller:'Caller',detected:'Detected',es:'Spanish',en:'English',sent:'Thanks! We got your details and will reach out within 24 hours.',pending:'Thanks! We are switching the form on right now. Please check back shortly.',err:'Something went wrong. Please try again in a moment.',invalid:'Please fill in the required fields.',contact:'Please add your phone or email, depending on how you want us to reach you.',consent:'Please check the box so we can contact you.',human:'We could not confirm you are not a robot. Please try again or write to contestaia.oficial@gmail.com.'}
+ };
+ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+ document.documentElement.classList.remove('no-js');
+@@ -52,6 +54,13 @@
+ const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target) } }), {threshold:.15, rootMargin:'0px 0px -6% 0px'});
+ document.querySelectorAll('.rv,[data-seq]').forEach(e => io.observe(e));
+ 
++/* Turnstile (antirrobots): se carga solo cuando alguien toca el formulario */
++let tsLib;
++const loadTurnstile = () => tsLib || (tsLib = new Promise((ok, no) => {
++  const s = document.createElement('script'); s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; s.async = true;
++  s.onload = () => ok(window.turnstile); s.onerror = () => { tsLib = null; s.remove(); no(new Error('turnstile')) }; document.head.appendChild(s);
++}));
++
+ document.querySelectorAll('main[data-l]').forEach(root => {
+ const L = root.dataset.l === 'es' ? 'es' : 'en', SFX = L === 'es' ? '-es' : '', T = TT[L];
+ const $ = id => document.getElementById(id + SFX);
+@@ -122,6 +131,19 @@
+ const f = $('lead');
+ const syncReq = () => { if (!f) return; const v = (f.querySelector('[name=contact_pref]:checked') || {}).value || 'phone'; f.querySelectorAll('.req').forEach(r => r.hidden = r.dataset.for !== v) };
+ if (f) { f.querySelectorAll('[name=contact_pref]').forEach(r => r.addEventListener('change', syncReq)); syncReq() }
++let tsId;
++const tsStart = async () => {
++  const ts = await loadTurnstile(); if (tsId !== undefined) return ts;
++  const box = document.createElement('div'); f.querySelector('[type=submit]').before(box);
++  tsId = ts.render(box, {sitekey: CONFIG.TURNSTILE_SITEKEY, action: 'lead', language: L, appearance: 'interaction-only', 'response-field': false});
++  return ts;
++};
++const tsToken = async () => { // espera hasta 20 s a que la comprobación termine
++  const ts = await tsStart();
++  for (let i = 0; i < 100; i++) { const t = ts.getResponse(tsId); if (t) return t; await new Promise(r => setTimeout(r, 200)) }
++  throw new Error('turnstile');
++};
++if (f && CONFIG.TURNSTILE_SITEKEY) f.addEventListener('focusin', () => tsStart().catch(() => {}), {once: true});
+ if (f) f.addEventListener('submit', async e => {
+   e.preventDefault();
+   const ok = $('ok'); ok.style.display = 'block'; ok.classList.remove('good');
+@@ -132,18 +154,22 @@
+   if ((pref === 'phone' && ph.replace(/\D/g, '').length < 10) || (pref === 'email' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))) { ok.textContent = T.contact; (pref === 'phone' ? f.phone : f.email).focus(); return }
+   if (!f.consent.checked) { ok.textContent = T.consent; return }
+   if (!CONFIG.FORM_ENDPOINT) { ok.textContent = T.pending; return }
++  const btn = f.querySelector('[type=submit]'); if (btn.disabled) return; btn.disabled = true;
+   try {
+     const data = Object.fromEntries(new FormData(f)); delete data._honey; data.consent = f.consent.checked ? 'yes' : 'no';
+     data.lang = L; data.page = location.pathname; data.sent_at = new Date().toISOString();
++    if (CONFIG.TURNSTILE_SITEKEY) data.turnstile = await tsToken();
+     const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 15000);
+-    // text/plain keeps it a "simple" request (no CORS preflight), which Apps Script requires
+-    const r = await fetch(CONFIG.FORM_ENDPOINT, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(data), signal:ctl.signal});
++    // Apps Script needs text/plain (no CORS preflight); the verified receiver requires JSON
++    const r = await fetch(CONFIG.FORM_ENDPOINT, {method:'POST', headers:{'Content-Type': CONFIG.TURNSTILE_SITEKEY ? 'application/json' : 'text/plain;charset=utf-8'}, body:JSON.stringify(data), signal:ctl.signal});
+     clearTimeout(tm);
+     if (!r.ok) throw 0;
+     let j = {}; try { j = await r.json() } catch(_) {}
+     if (j.ok === false) throw 0;
+     ok.textContent = T.sent; ok.classList.add('good'); f.reset(); syncReq();
+-  } catch(_) { ok.textContent = T.err }
++  } catch(err) { ok.textContent = err && err.message === 'turnstile' ? T.human : T.err }
++  btn.disabled = false;
++  if (tsId !== undefined) window.turnstile.reset(tsId); // each token works only once
+ });
+ 
+ });

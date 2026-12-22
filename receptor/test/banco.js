@@ -57,7 +57,7 @@ export async function montar(o = {}) {
   /** Espera a que la bandeja quede vacía (todo entregado o dado por perdido). */
   b.vaciar = async () => { for (let i = 0; i < 200; i++) { const e = await b.estado(); if (!e.pendientes) return e; await new Promise(r => setTimeout(r, 25)); } throw new Error('La bandeja no se vació: ' + JSON.stringify(await b.estado())); };
   b.filas = nombre => b.google.db[b.google.api.DB[nombre]] || [];
-  b.cerrar = () => mf.dispose();
+  b.mf = mf; b.cerrar = () => mf.dispose();
   return b;
 }
 
