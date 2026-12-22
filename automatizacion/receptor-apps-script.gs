@@ -382,16 +382,31 @@ function registrarPago_(inv) {
   const nombre = inv.customer_name || inv.customer_email || inv.customer;
   if (total - extra > 0) mk('Cuota mensual – ' + nombre, 'Ingreso', 'Suscripción', total - extra);
   if (extra > 0) mk('Minutos extra – ' + nombre, 'Ingreso', 'Minutos extra', extra);
-  if (inv.charge) {
-    const ch = stripe('charges/' + inv.charge + '?expand[]=balance_transaction');
-    const fee = ch && ch.balance_transaction && ch.balance_transaction.fee;
-    if (fee) mk('Comisión Stripe – ' + nombre, 'Gasto', 'Comisiones Stripe', fee / 100, 'Real, de balance_transaction');
-  }
+  const fee = comisionStripe_(inv);
+  if (fee) mk('Comisión Stripe – ' + nombre, 'Gasto', 'Comisiones Stripe', fee / 100, 'Real, de balance_transaction');
   if (cli) {
     const sub = lines.find(l => l.price?.recurring);
     notion('pages/' + cli.id, 'patch', { properties: { 'Etapa': { status: { name: 'Pagando' } },
       'MRR': sub ? { number: sub.amount / 100 } : undefined } });
   }
+}
+
+/* Comisión real (centavos). API nueva de Stripe: la factura ya no trae "charge"; se llega por
+ * invoice_payments -> payment_intent -> latest_charge -> balance_transaction. Se mantiene "charge" por compatibilidad. */
+function comisionStripe_(inv) {
+  let ch = null;
+  if (inv.charge) ch = stripe('charges/' + inv.charge + '?expand[]=balance_transaction');
+  else {
+    const pays = stripe('invoice_payments?invoice=' + inv.id + '&status=paid&limit=10');
+    const fees = ((pays && pays.data) || []).map(ip => {
+      const pi = ip.payment && ip.payment.payment_intent;
+      if (!pi) return 0;
+      const p = stripe('payment_intents/' + (pi.id || pi) + '?expand[]=latest_charge.balance_transaction');
+      return (p && p.latest_charge && p.latest_charge.balance_transaction && p.latest_charge.balance_transaction.fee) || 0;
+    });
+    return fees.reduce((a, b) => a + b, 0);
+  }
+  return (ch && ch.balance_transaction && ch.balance_transaction.fee) || 0;
 }
 
 /* ---------- Finanzas: métricas semanales -> "Finanzas – Métricas semanales" (lunes 7 AM) ---------- */

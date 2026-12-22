@@ -34,6 +34,7 @@ function make(props = {}, opts = {}) {
       } else if (p.startsWith('pages/')) body = {};
     } else if (url.startsWith('https://api.stripe.com/v1/')) {
       stripeCalls.push({ url, payload: o.payload, method: o.method || 'get' }); body = { id: 'ii_test' };
+      if (opts.stripeGet && !o.method) { const r = opts.stripeGet(url.slice(26)); if (r) body = r; }
     }
     return { getResponseCode: () => code, getContentText: () => JSON.stringify(body) };
   };
@@ -63,7 +64,7 @@ function make(props = {}, opts = {}) {
   class FakeDate extends RealDate { constructor(...a) { if (a.length) super(...a); else super(now.getTime()); } static now() { return now.getTime(); } }
   ctx.Date = FakeDate;
   vm.createContext(ctx);
-  vm.runInContext(SRC + '\n;this.__api={doPost,onRetell,onStripe,onLead,checkUsage_,revisarPruebas,validarClientes,metricasSemanales,informeSemanal,vigilarReceptor,DB};', ctx);
+  vm.runInContext(SRC + '\n;this.__api={doPost,onRetell,onStripe,onLead,checkUsage_,revisarPruebas,validarClientes,metricasSemanales,informeSemanal,vigilarReceptor,registrarPago_,DB};', ctx);
   return { api: ctx.__api, mails, stripeCalls, db, store, setNow: d => { now = new Date(d); } };
 }
 

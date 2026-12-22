@@ -117,6 +117,18 @@ test('Métricas: no cuentan como leads los prospectos de prueba (Descartado)', (
   assert.strictEqual(m['Leads nuevos semana'].number, 1);
 });
 
+test('Pago: la comisión real se anota aunque la factura no traiga charge (API nueva de Stripe)', () => {
+  const h = make({ CLIENTS: '{}' }, { now: T, stripeGet: path => {
+    if (path.startsWith('invoice_payments?invoice=in_1')) return { data: [{ payment: { type: 'payment_intent', payment_intent: 'pi_1' } }] };
+    if (path.startsWith('payment_intents/pi_1')) return { id: 'pi_1', latest_charge: { balance_transaction: { fee: 601 } } };
+  } });
+  h.api.registrarPago_({ id: 'in_1', customer: 'cus_X', customer_name: 'Techos Uno', amount_paid: 19700, created: 1797905000,
+    lines: { data: [{ amount: 19700, price: { recurring: { interval: 'month' } } }] } });
+  const movs = (h.db[h.api.DB.movimientos] || []).map(r => r.properties['Categoría'].select.name + ':' + r.properties['Monto'].number);
+  assert.ok(movs.includes('Suscripción:197'), movs.join(','));
+  assert.ok(movs.includes('Comisiones Stripe:6.01'), movs.join(','));
+});
+
 results.forEach(r => console.log(r[0] + '  ' + r[1]));
 const f = results.filter(r => r[0] === 'FALLA').length;
 console.log(`\n${results.length - f}/${results.length} pruebas pasan`);
