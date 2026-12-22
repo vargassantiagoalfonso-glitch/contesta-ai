@@ -72,7 +72,7 @@ S = {
   nav=[('how','Cómo funciona'),('industries','Industrias'),('pricing','Precio'),('faq','Preguntas')],
   cta='Prueba gratis', other='English', langbar='Prefer English?', langbar_link='View in English',
   skip='Ir al contenido', menu='Menú',
-  demo_line='Llamada simulada con un negocio ficticio. Las llamadas reales usan el nombre, servicios y horario de tu negocio.',
+  demo_line='Llamada simulada con un negocio ficticio. Las llamadas reales usan el nombre, servicios y horario de su negocio.',
   demo_sub='Contesta AI · contestando', lang_label='Idioma',
   footer_tag='Recepcionista con IA bilingüe para negocios locales en EE. UU.',
   f_product='Producto', f_ind='Industrias', f_co='Empresa', privacy='Privacidad', contact='Contacto',
@@ -88,12 +88,12 @@ PRICE = {
   trial_h='How the free trial works', trial=[('1','Tell us about your business','Fill out the form. We set up your receptionist with your services, service area, hours and what counts as urgent.'),('2','Use it on real calls','Forward your calls and let it work for 30 days or 150 minutes, whichever comes first.'),('3','You decide','Stay at $197 a month or walk away. There was never a card on file, so nothing is charged.')],
   terms_h='Minutes and billing, in plain words',
   terms=['Minutes are counted by actual call time.','We email you at 75% and again at 90% of your monthly minutes.','Extra minutes are off unless you approve them in writing, with a monthly limit you choose. Each one costs $0.30 and shows up itemized on your invoice. No other fees.','No surprise charges: without your approval no extra minute is ever billed, and nothing at all is billed during the free trial.']),
-'es': dict(kicker='Precio', h2=['Precio claro.','Empiezas gratis.'],
-  lead='Un solo plan, sin costo de instalación y sin contrato. Pruébalo con tus llamadas reales antes de pagar nada.',
-  ribbon='Precio de fundador · primeros 5 negocios', free='30 días o 150 minutos gratis', then='Después, solo si decides quedarte:',
-  per='/ mes', items=['400 minutos de llamadas incluidos cada mes','Inglés y español incluidos, sin cargos extra','Lo dejamos configurado con tus servicios, zona y horario','Mes a mes. Cancelas cuando quieras','Minuto extra a $0.30, solo si lo aprueba, con el límite que usted fije'],
-  btn='Empezar mi prueba gratis', fine='Sin tarjeta para la prueba. No se cobra nada a menos que decidas continuar.',
-  trial_h='Cómo funciona la prueba gratis', trial=[('1','Cuéntanos de tu negocio','Llena el formulario. Configuramos tu recepcionista con tus servicios, zona de trabajo, horario y qué cuenta como urgente.'),('2','Úsalo con llamadas reales','Desvía tus llamadas y déjalo trabajar 30 días o 150 minutos, lo que llegue primero.'),('3','Tú decides','Te quedas por $197 al mes o lo dejas. Nunca hubo una tarjeta registrada, así que no se cobra nada.')],
+'es': dict(kicker='Precio', h2=['Precio claro.','Empieza gratis.'],
+  lead='Un solo plan, sin costo de instalación y sin contrato. Pruébelo con sus llamadas reales antes de pagar nada.',
+  ribbon='Precio de fundador · primeros 5 negocios', free='30 días o 150 minutos gratis', then='Después, solo si decide quedarse:',
+  per='/ mes', items=['400 minutos de llamadas incluidos cada mes','Inglés y español incluidos, sin cargos extra','Lo dejamos configurado con sus servicios, zona y horario','Mes a mes. Cancela cuando quiera','Minuto extra a $0.30, solo si lo aprueba, con el límite que usted fije'],
+  btn='Empezar mi prueba gratis', fine='Sin tarjeta para la prueba. No se cobra nada a menos que decida continuar.',
+  trial_h='Cómo funciona la prueba gratis', trial=[('1','Cuéntenos de su negocio','Llene el formulario. Configuramos su recepcionista con sus servicios, zona de trabajo, horario y qué cuenta como urgente.'),('2','Úsela con llamadas reales','Desvíe sus llamadas y déjela trabajar 30 días o 150 minutos, lo que llegue primero.'),('3','Usted decide','Se queda por $197 al mes o lo deja. Nunca hubo una tarjeta registrada, así que no se cobra nada.')],
   terms_h='Minutos y cobros, en palabras simples',
   terms=['Los minutos se cuentan por el tiempo real de llamada.','Le avisamos por email al llegar al 75 % y otra vez al 90 % de sus minutos del mes.','Los minutos extra están desactivados hasta que usted los apruebe por escrito, con un límite mensual que usted elige. Cada uno cuesta $0.30 y aparece detallado en su factura. Sin otros cargos.','Sin cargos sorpresa: sin su aprobación nunca se cobra un minuto extra, y durante la prueba gratis no se cobra absolutamente nada.']),
 }
@@ -114,10 +114,10 @@ GEN_FAQ = {
  ("¿Es una persona real?","No. Es una recepcionista con inteligencia artificial y, si el cliente pregunta, lo dice. Nunca finge ser una persona."),
  ("¿Cómo sabe en qué idioma contestar?","Escucha las primeras palabras del cliente y responde en ese idioma. Sin menús ni \"marque 2 para español\". Si el cliente cambia de idioma, cambia también y conserva todo lo que ya se dijo."),
  ("¿Entiende Spanglish y distintos acentos?","Sí. Atiende a clientes que mezclan inglés y español, y lo probamos con español de México, Puerto Rico y República Dominicana."),
- ("¿Necesito un número nuevo?","No. Conservas tu número y desvías las llamadas a tu línea de Contesta: todas, o solo las que no alcanzas a contestar."),
- ("¿Puede agendar trabajos directo en mi calendario?","Todavía no. Hoy toma la solicitud de cita con el día y si es en la mañana o en la tarde, y tu oficina confirma la hora exacta."),
- ("¿Puede pasarme las llamadas urgentes a mi celular?","Todavía no. Hoy marca las llamadas urgentes como prioridad y, si alguien pide hablar con una persona, explica que le devolverás la llamada y toma el recado."),
- ("¿Da precios?","No. Nunca da precios. Junta los datos que necesitas para cotizar tú el trabajo."),
+ ("¿Necesito un número nuevo?","No. Conserva su número y desvía las llamadas a su línea de Contesta: todas, o solo las que no alcanza a contestar."),
+ ("¿Puede agendar trabajos directo en mi calendario?","Todavía no. Hoy toma la solicitud de cita con el día y si es en la mañana o en la tarde, y su oficina confirma la hora exacta."),
+ ("¿Puede pasarme las llamadas urgentes a mi celular?","Todavía no. Hoy marca las llamadas urgentes como prioridad y, si alguien pide hablar con una persona, explica que usted le devolverá la llamada y toma el recado."),
+ ("¿Da precios?","No. Nunca da precios. Junta los datos que usted necesita para cotizar el trabajo."),
  ("¿Qué pasa después de los 400 minutos?","Le avisamos por email al 75 % y al 90 % de sus minutos. Los minutos extra ($0.30 cada uno) solo se cobran si usted los aprobó antes, hasta el límite que fijó."),
  ("¿Es solo para techos, plomería y aire acondicionado?","No. Esos oficios tienen su propia página, pero funciona para cualquier negocio que recibe llamadas: salones, abogados e inmigración, bienes raíces, jardinería, limpieza, talleres, restaurantes y más. Escribimos su guion con sus servicios, su horario y las preguntas que hacen sus clientes."),
 ]}
@@ -138,15 +138,15 @@ FORM = {
 HOME = {
 'en': dict(
   title='Contesta AI | Bilingual AI Receptionist for Local Businesses',
-  desc='An AI receptionist that answers every call 24/7 in English or Spanish, switches language mid-call and captures the job details. For contractors, salons, law offices, real estate and any local business. 30 days free.',
+  desc='AI receptionist that answers every call 24/7 in English or Spanish, switches language mid-call and takes the details. For contractors and local businesses. 30 days free.',
   kicker='Bilingual AI receptionist for local businesses', h1=['Every call answered.','In English or Spanish.'],
   lead="Contesta AI picks up 24/7, detects the caller's language from the first words and switches mid-call if they do. You get the job details, not a voicemail.",
   cta2='Watch a sample call', assure=['No credit card','No contract','Set up for you'],
   strip=['Answers 24/7','English · Español · Spanglish','Screens out spam calls','Never quotes prices','Says it\'s an AI if asked'],
   how_k='How it works', how_h=['Live in days.','No tech work on your side.'], how_lead='We handle the setup. You keep your number and your routine.',
   steps=[('We set it up','We write your receptionist\'s script with your services, service area, hours and what counts as an emergency.','Day 1'),('Forward your calls','Send all calls, or only the ones you miss, to your Contesta line. Your customers dial the same number as always.','Day 2'),('Get the job details','Each call is saved with the caller\'s name, number, address, the reason for the call and how urgent it is.','Every call')],
-  feat_k='What it does today', feat_h=['Built for bilingual calls.','Nothing we can\'t deliver.'], feat_lead='These are the things it does on live calls today. Anything still in progress is marked.',
-  feats=[('lang','Detects the language by itself','English or Spanish from the caller\'s first words. No menus.',''),('switch','Switches mid-call','Understands Spanglish and keeps every detail when the caller changes language.',''),('urgent','Knows what can\'t wait','Asks the right questions and marks leaks, floods, no-cool and no-heat calls as urgent.',''),('cal','Turns calls into appointments','Even callers who only ask for a price get offered a visit, without pressure. Changes and cancellations too. Your office confirms the time.',''),('msg','Takes messages for you','Suppliers, invoices, jobs in progress. If someone asks for a person, it says you\'ll call back and takes the message.',''),('faq','Answers the basics','Hours, service area and services, using only your real information. It never quotes prices.',''),('spam','Screens out spam','Marketing, SEO and loan pitches get a polite goodbye, not your time.',''),('log','Every call, organized','Name, number, address, the problem, urgent or not, with a short summary, in Spanish if you prefer.',''),('sms','Summary sent to your phone','That summary delivered by text or email right after each call.','Coming soon')],
+  feat_k='What it does today', feat_h=['Built for bilingual calls.','Nothing we can\'t deliver.'], feat_lead='This is what our demo agent does today, tested on voice calls and test conversations. Anything still in progress is marked.',
+  feats=[('lang','Detects the language by itself','English or Spanish from the caller\'s first words. No menus.',''),('switch','Switches mid-call','Understands Spanglish and keeps every detail when the caller changes language.',''),('urgent','Knows what can\'t wait','Asks the right questions and marks leaks, floods, no-cool and no-heat calls as urgent.',''),('cal','Turns calls into appointments','Even callers who only ask for a price get offered a visit, without pressure. Changes and cancellations too. Your office confirms the time.',''),('msg','Takes messages for you','Suppliers, invoices, jobs in progress. If someone asks for a person, it says you\'ll call back and takes the message.',''),('faq','Answers the basics','Hours, service area and services, using only your real information. It never quotes prices.',''),('spam','Screens out spam','Marketing, SEO and loan pitches get a polite goodbye, not your time.',''),('log','Every call, organized','Name, number, address, the problem, urgent or not, with a short summary, in Spanish if you prefer.',''),('sms','Summary in your inbox','That summary arrives by email right after each call, with URGENT in the subject when it can\'t wait. By text message, coming soon.','')],
   ind_k='Industries', ind_h=['For any business','that can\'t afford to miss a call.'], ind_lead='These trades have their own page with real examples. The same receptionist adapts to any business: we write its script with your services, hours and the questions your callers ask.',
   also='Also for', more='See how it works',
   all_k='All kinds of businesses', all_h='If people call you, it can answer.',
@@ -162,27 +162,27 @@ HOME = {
 ),
 'es': dict(
   title='Contesta AI | Recepcionista con IA bilingüe para negocios locales',
-  desc='Una recepcionista con IA que contesta cada llamada 24/7 en inglés o en español, cambia de idioma a mitad de llamada y toma los datos del trabajo. Para contratistas, salones, abogados, bienes raíces y cualquier negocio local. 30 días gratis.',
+  desc='Recepcionista con IA que contesta 24/7 en inglés o español, cambia de idioma a mitad de llamada y toma los datos. Para contratistas y negocios locales. 30 días gratis.',
   kicker='Recepcionista con IA bilingüe para negocios locales', h1=['Cada llamada contestada.','En inglés o en español.'],
-  lead='Contesta AI atiende 24/7, detecta el idioma del cliente desde las primeras palabras y cambia a mitad de llamada si el cliente cambia. Tú recibes los datos del trabajo, no un buzón de voz.',
-  cta2='Ver una llamada de ejemplo', assure=['Sin tarjeta','Sin contrato','Te lo dejamos listo'],
+  lead='Contesta AI atiende 24/7, detecta el idioma del cliente desde las primeras palabras y cambia a mitad de llamada si el cliente cambia. Usted recibe los datos del trabajo, no un buzón de voz.',
+  cta2='Ver una llamada de ejemplo', assure=['Sin tarjeta','Sin contrato','Se lo dejamos listo'],
   strip=['Contesta 24/7','English · Español · Spanglish','Filtra llamadas de spam','Nunca da precios','Dice que es IA si le preguntan'],
-  how_k='Cómo funciona', how_h=['Funcionando en días.','Sin trabajo técnico de tu parte.'], how_lead='Nosotros hacemos la configuración. Tú conservas tu número y tu rutina.',
-  steps=[('Lo configuramos','Escribimos el guion de tu recepcionista con tus servicios, zona de trabajo, horario y qué cuenta como emergencia.','Día 1'),('Desvías tus llamadas','Mandas todas las llamadas, o solo las que no contestas, a tu línea de Contesta. Tus clientes marcan el mismo número de siempre.','Día 2'),('Recibes los datos del trabajo','Cada llamada queda guardada con el nombre, teléfono y dirección del cliente, el motivo de la llamada y qué tan urgente es.','Cada llamada')],
-  feat_k='Lo que hace hoy', feat_h=['Hecha para llamadas bilingües.','Nada que no podamos cumplir.'], feat_lead='Esto es lo que hace hoy en llamadas reales. Lo que todavía estamos terminando está marcado.',
-  feats=[('lang','Detecta el idioma sola','Inglés o español desde las primeras palabras del cliente. Sin menús.',''),('switch','Cambia a mitad de llamada','Entiende Spanglish y conserva cada dato cuando el cliente cambia de idioma.',''),('urgent','Sabe qué no puede esperar','Hace las preguntas correctas y marca como urgentes goteras, inundaciones y equipos sin aire o sin calefacción.',''),('cal','Convierte llamadas en citas','Incluso a quien solo pregunta el precio le ofrece una visita, sin presionar. También cambios y cancelaciones. Tu oficina confirma la hora.',''),('msg','Toma recados para ti','Proveedores, facturas, trabajos en curso. Si piden hablar con una persona, explica que le devuelves la llamada y toma el recado.',''),('faq','Responde lo básico','Horario, zona de servicio y servicios, solo con tu información real. Nunca da precios.',''),('spam','Filtra el spam','Marketing, SEO y préstamos reciben un adiós amable, no tu tiempo.',''),('log','Cada llamada, ordenada','Nombre, teléfono, dirección, el problema, si es urgente o no, con un resumen corto en español.',''),('sms','Resumen directo a tu teléfono','Ese resumen enviado por mensaje o email al terminar cada llamada.','Muy pronto')],
+  how_k='Cómo funciona', how_h=['Funcionando en días.','Sin trabajo técnico de su parte.'], how_lead='Nosotros hacemos la configuración. Usted conserva su número y su rutina.',
+  steps=[('Lo configuramos','Escribimos el guion de su recepcionista con sus servicios, zona de trabajo, horario y qué cuenta como emergencia.','Día 1'),('Usted desvía sus llamadas','Manda todas las llamadas, o solo las que no contesta, a su línea de Contesta. Sus clientes marcan el mismo número de siempre.','Día 2'),('Recibe los datos del trabajo','Cada llamada queda guardada con el nombre, teléfono y dirección del cliente, el motivo de la llamada y qué tan urgente es.','Cada llamada')],
+  feat_k='Lo que hace hoy', feat_h=['Hecha para llamadas bilingües.','Nada que no podamos cumplir.'], feat_lead='Esto es lo que hace hoy nuestro agente de demostración, probado en llamadas de voz y conversaciones de prueba. Lo que todavía estamos terminando está marcado.',
+  feats=[('lang','Detecta el idioma sola','Inglés o español desde las primeras palabras del cliente. Sin menús.',''),('switch','Cambia a mitad de llamada','Entiende Spanglish y conserva cada dato cuando el cliente cambia de idioma.',''),('urgent','Sabe qué no puede esperar','Hace las preguntas correctas y marca como urgentes goteras, inundaciones y equipos sin aire o sin calefacción.',''),('cal','Convierte llamadas en citas','Incluso a quien solo pregunta el precio le ofrece una visita, sin presionar. También cambios y cancelaciones. Su oficina confirma la hora.',''),('msg','Toma sus recados','Proveedores, facturas, trabajos en curso. Si piden hablar con una persona, explica que usted le devuelve la llamada y toma el recado.',''),('faq','Responde lo básico','Horario, zona de servicio y servicios, solo con su información real. Nunca da precios.',''),('spam','Filtra el spam','Marketing, SEO y préstamos reciben un adiós amable, no su tiempo.',''),('log','Cada llamada, ordenada','Nombre, teléfono, dirección, el problema, si es urgente o no, con un resumen corto en español.',''),('sms','Resumen en su email','Ese resumen le llega por email al terminar cada llamada, con URGENTE en el asunto si no puede esperar. Por mensaje de texto, muy pronto.','')],
   ind_k='Industrias', ind_h=['Para cualquier negocio','que no puede perder una llamada.'], ind_lead='Estos oficios tienen su propia página con ejemplos reales. La misma recepcionista se adapta a cualquier negocio: escribimos su guion con sus servicios, su horario y las preguntas que hacen sus clientes.',
   also='También para', more='Ver cómo funciona',
   all_k='Todo tipo de negocios', all_h='Si le llaman clientes, ella contesta.',
   all_cta=('¿Su negocio no aparece?','Cuéntenos cómo es y dejamos su recepcionista lista para él.','Escríbanos'),
   cmp_k='Compara', cmp_h=['Contesta AI frente a','las opciones de siempre.'],
   cmp_cols=['','Contesta AI','Recepcionista en planta','Servicio de contestador humano','Buzón de voz'],
-  cmp_rows=[('Costo mensual','$197 con 400 minutos','Unos $3,170 a tiempo completo (salario medio en EE. UU.)','Con frecuencia $300+ por unas 30 llamadas','$0'),('Horario','24/7','Horario de oficina','24/7','24/7'),('Español','Incluido, automático','Solo si contratas a alguien bilingüe','Muchas veces con cargo extra','El cliente decide'),('Varias llamadas a la vez','Sí','No','Sí','No'),('Toma los datos del trabajo','Sí, en cada llamada','Sí','Sí','Solo si el cliente los deja'),('Contrato','Mes a mes','Laboral','Varía','Ninguno')],
-  cmp_src='Fuentes: Oficina de Estadísticas Laborales de EE. UU. (BLS), salario medio de recepcionistas de $18.27/hora (mayo de 2025), por 173 horas. Planes publicados de recepcionistas humanos de Smith.ai (desde unos $300/mes por 30 llamadas; línea en español con cargo extra). Los precios cambian; consulta a cada proveedor.',
-  roi_k='Calcula', roi_h=['¿Cuánto te cuestan','las llamadas perdidas?'], roi_lead='Mueve los controles con tus propios números. Es un cálculo simple con tus datos, no una promesa de resultados.',
-  roi_miss='Llamadas que pierdes por semana', roi_rate='Llamadas perdidas que serían un trabajo', roi_val='Valor promedio de un trabajo',
-  roi_out='Ingresos posibles al mes de llamadas que hoy pierdes', roi_jobs='trabajos al mes',
-  faq_k='Preguntas', faq_h=['Respuestas', 'directas.'], faq_lead='¿Te queda una duda? Envíala con el formulario y te respondemos en menos de un día hábil.',
+  cmp_rows=[('Costo mensual','$197 con 400 minutos','Unos $3,170 a tiempo completo (salario medio en EE. UU.)','Con frecuencia $300+ por unas 30 llamadas','$0'),('Horario','24/7','Horario de oficina','24/7','24/7'),('Español','Incluido, automático','Solo si contrata a alguien bilingüe','Muchas veces con cargo extra','El cliente decide'),('Varias llamadas a la vez','Sí','No','Sí','No'),('Toma los datos del trabajo','Sí, en cada llamada','Sí','Sí','Solo si el cliente los deja'),('Contrato','Mes a mes','Laboral','Varía','Ninguno')],
+  cmp_src='Fuentes: Oficina de Estadísticas Laborales de EE. UU. (BLS), salario medio de recepcionistas de $18.27/hora (mayo de 2025), por 173 horas. Planes publicados de recepcionistas humanos de Smith.ai (desde unos $300/mes por 30 llamadas; línea en español con cargo extra). Los precios cambian; consulte a cada proveedor.',
+  roi_k='Calcula', roi_h=['¿Cuánto le cuestan','las llamadas perdidas?'], roi_lead='Mueva los controles con sus propios números. Es un cálculo simple con sus datos, no una promesa de resultados.',
+  roi_miss='Llamadas que pierde por semana', roi_rate='Llamadas perdidas que serían un trabajo', roi_val='Valor promedio de un trabajo',
+  roi_out='Ingresos posibles al mes de llamadas que hoy pierde', roi_jobs='trabajos al mes',
+  faq_k='Preguntas', faq_h=['Respuestas', 'directas.'], faq_lead='¿Le queda una duda? Envíela con el formulario y le respondemos en menos de un día hábil.',
 )}
 
 ALL_BIZ = {
@@ -219,8 +219,8 @@ PAGE_IND = {
 'en': dict(home='Home', kick='For {n}', calls_k='The calls it handles', calls_h='It knows what matters in your calls.', intake_h='What it writes down on every call',
   sample_k='Sample call', sample_h='Read a full call.', sample_note='Fictional business. The office confirms appointment times by text.', price_h='One plan for every trade.', price_link='See pricing details',
   others='Other industries', faq_h='Questions from {n}'),
-'es': dict(home='Inicio', kick='Para {n}', calls_k='Las llamadas que atiende', calls_h='Sabe qué importa en tus llamadas.', intake_h='Lo que anota en cada llamada',
-  sample_k='Llamada de ejemplo', sample_h='Lee una llamada completa.', sample_note='Negocio ficticio. La oficina confirma la hora de las citas por mensaje.', price_h='Un solo plan para todos los oficios.', price_link='Ver detalles del precio',
+'es': dict(home='Inicio', kick='Para {n}', calls_k='Las llamadas que atiende', calls_h='Sabe qué importa en sus llamadas.', intake_h='Lo que anota en cada llamada',
+  sample_k='Llamada de ejemplo', sample_h='Lea una llamada completa.', sample_note='Negocio ficticio. La oficina confirma la hora de las citas por mensaje.', price_h='Un solo plan para todos los oficios.', price_link='Ver detalles del precio',
   others='Otras industrias', faq_h='Preguntas de {n}'),
 }
 KICK_NAME = {'en':{'roofing':'roofers','plumbing':'plumbers','hvac':'HVAC companies','contractors':'Hispanic-owned contractors','electrical':'electricians','cleaning':'cleaning companies','auto-repair':'auto repair shops'},
@@ -357,7 +357,7 @@ def pricing_block(lang, home_prefix=''):
     trial = ''.join(f'<div><span>{n}</span><span><b>{E(t)}</b><p>{E(d)}</p></span></div>' for n, t, d in p['trial'])
     terms = ''.join(f'<li>{CHECK}<span>{E(t)}</span></li>' for t in p['terms'])
     return f'''<section id="pricing"><div class="wrap">
- <div class="head2 rv"><div><div class="kicker">{p['kicker']}</div><h2>{p['h2'][0]}<br><span style="color:#9a9fa7">{p['h2'][1]}</span></h2></div><p class="lead">{p['lead']}</p></div>
+ <div class="head2 rv"><div><div class="kicker">{p['kicker']}</div><h2>{p['h2'][0]}<br><span style="color:#80858d">{p['h2'][1]}</span></h2></div><p class="lead">{p['lead']}</p></div>
  <div class="price-grid">
   <div class="plan rv">
    <span class="ribbon"><i></i>{p['ribbon']}</span>
@@ -482,26 +482,26 @@ def home(lang):
 </div></section>
 <div class="strip"><div class="wrap"><ul>{strip}</ul></div></div>
 <section id="how"><div class="wrap">
- <div class="head2 rv"><div><div class="kicker">{h['how_k']}</div><h2>{h['how_h'][0]}<br><span style="color:#9a9fa7">{h['how_h'][1]}</span></h2></div><p class="lead">{h['how_lead']}</p></div>
+ <div class="head2 rv"><div><div class="kicker">{h['how_k']}</div><h2>{h['how_h'][0]}<br><span style="color:#80858d">{h['how_h'][1]}</span></h2></div><p class="lead">{h['how_lead']}</p></div>
  <div class="steps" data-seq><div class="rail"><i></i></div>{steps}</div>
 </div></section>
 <section class="stone" id="features"><div class="wrap">
- <div class="head2 rv"><div><div class="kicker">{h['feat_k']}</div><h2>{h['feat_h'][0]}<br><span style="color:#9a9fa7">{h['feat_h'][1]}</span></h2></div><p class="lead">{h['feat_lead']}</p></div>
+ <div class="head2 rv"><div><div class="kicker">{h['feat_k']}</div><h2>{h['feat_h'][0]}<br><span style="color:#80858d">{h['feat_h'][1]}</span></h2></div><p class="lead">{h['feat_lead']}</p></div>
  <div class="grid3">{feats}</div>
 </div></section>
 <section id="industries"><div class="wrap">
- <div class="head2 rv"><div><div class="kicker">{h['ind_k']}</div><h2>{h['ind_h'][0]}<br><span style="color:#9a9fa7">{h['ind_h'][1]}</span></h2></div><p class="lead">{h['ind_lead']}</p></div>
+ <div class="head2 rv"><div><div class="kicker">{h['ind_k']}</div><h2>{h['ind_h'][0]}<br><span style="color:#80858d">{h['ind_h'][1]}</span></h2></div><p class="lead">{h['ind_lead']}</p></div>
  <div class="inds four">{inds}</div>
  <div class="allbiz rv"><div class="kicker">{h['all_k']}</div><h3>{h['all_h']}</h3><ul>{allbiz}</ul>
  <div class="allcta"><div><b>{E(h['all_cta'][0])}</b><span>{E(h['all_cta'][1])}</span></div><a class="btn sig" href="#join">{E(h['all_cta'][2])} {ARROW}</a></div></div>
 </div></section>
 <section class="stone" id="compare"><div class="wrap">
- <div class="rv" style="margin-bottom:40px"><div class="kicker">{h['cmp_k']}</div><h2>{h['cmp_h'][0]}<br><span style="color:#9a9fa7">{h['cmp_h'][1]}</span></h2></div>
+ <div class="rv" style="margin-bottom:40px"><div class="kicker">{h['cmp_k']}</div><h2>{h['cmp_h'][0]}<br><span style="color:#80858d">{h['cmp_h'][1]}</span></h2></div>
  <div class="tablewrap rv"><table><thead><tr>{cols}</tr></thead><tbody>{rows}</tbody></table></div>
  <p class="src">{h['cmp_src']} <a href="https://www.bls.gov/ooh/office-and-administrative-support/receptionists.htm" rel="nofollow noopener" target="_blank">BLS</a> · <a href="https://smith.ai/pricing" rel="nofollow noopener" target="_blank">Smith.ai</a></p>
 </div></section>
 <section id="roi"><div class="wrap">
- <div class="head2 rv"><div><div class="kicker">{h['roi_k']}</div><h2>{h['roi_h'][0]}<br><span style="color:#9a9fa7">{h['roi_h'][1]}</span></h2></div><p class="lead">{h['roi_lead']}</p></div>
+ <div class="head2 rv"><div><div class="kicker">{h['roi_k']}</div><h2>{h['roi_h'][0]}<br><span style="color:#80858d">{h['roi_h'][1]}</span></h2></div><p class="lead">{h['roi_lead']}</p></div>
  <div class="calc rv" id="calc">
   <div>
    <label><span class="row">{h['roi_miss']}<output id="oMiss">5</output></span><input type="range" id="cMiss" min="1" max="40" value="5"></label>
@@ -512,7 +512,7 @@ def home(lang):
  </div>
 </div></section>
 {pricing_block(lang)}
-{faq_block(lang, faqs, h['faq_k'], h['faq_h'][0] + '<br><span style="color:#9a9fa7">' + h['faq_h'][1] + '</span>', h['faq_lead'])}
+{faq_block(lang, faqs, h['faq_k'], h['faq_h'][0] + '<br><span style="color:#80858d">' + h['faq_h'][1] + '</span>', h['faq_lead'])}
 {form_block(lang)}
 </main>
 '''
@@ -594,7 +594,7 @@ def privacy(lang):
 def notfound():
     META['/404.html'] = {'en': ('Page not found | Contesta AI', 'This page does not exist.'), 'es': ('Página no encontrada | Contesta AI', 'Esta página no existe.')}
     body = lambda l: (f'<main data-l="{l}"' + (' id="top"' if l == 'en' else '') + '><section class="hero"><div class="wrap" style="display:block"><div class="kicker">404</div>'
-        + ('<h1>This line is busy.<br><span class="soft" style="color:#9a9fa7">The page doesn\'t exist.</span></h1>' if l == 'en' else '<h1>Esta línea está ocupada.<br><span class="soft" style="color:#9a9fa7">La página no existe.</span></h1>')
+        + ('<h1>This line is busy.<br><span class="soft" style="color:#80858d">The page doesn\'t exist.</span></h1>' if l == 'en' else '<h1>Esta línea está ocupada.<br><span class="soft" style="color:#80858d">La página no existe.</span></h1>')
         + f'<div class="cta"><a class="btn sig" href="{rel("/")}">' + ('Go to home' if l == 'en' else 'Ir al inicio') + f' {ARROW}</a></div></div></section></main>\n')
     doc = real_head('/404.html', noindex=True) + real_nav(rel('/')) + body('en') + body('es') + footer_html('en') + footer_html('es')
     doc += f'<script src="{BASE}/assets/site.js?v={TODAY}" defer></script>\n</body>\n</html>\n'

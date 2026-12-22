@@ -1,11 +1,12 @@
 /* Contesta AI · site script (plain, no build step needed for this file) */
 {
 const CONFIG = {
-  FORM_ENDPOINT: "https://script.google.com/macros/s/AKfycbylcZ3aVF-BxWMHVNE8yelEd1P9G0pw9lxDATqRCpXrFXZrhHb2N8m8d-hEpXqdZrwa_g/exec?src=form"
+  FORM_ENDPOINT: "https://script.google.com/macros/s/AKfycbylcZ3aVF-BxWMHVNE8yelEd1P9G0pw9lxDATqRCpXrFXZrhHb2N8m8d-hEpXqdZrwa_g/exec?src=form",
+  EMAIL: "contestaia.oficial@gmail.com"
 };
 const TT = {
-  es:{caller:'Cliente',detected:'Detectado',es:'Español',en:'Inglés',sent:'¡Gracias! Recibimos sus datos y le escribimos en menos de 24 horas.',pending:'¡Gracias! Estamos activando el formulario en estos días. Vuelva a intentarlo muy pronto.',err:'Algo salió mal. Inténtelo de nuevo en un momento.',invalid:'Complete los campos marcados, por favor.',contact:'Escriba su teléfono o su email, según cómo prefiere que le contactemos.',consent:'Marque la casilla para que podamos contactarle.'},
-  en:{caller:'Caller',detected:'Detected',es:'Spanish',en:'English',sent:'Thanks! We got your details and will reach out within 24 hours.',pending:'Thanks! We are switching the form on right now. Please check back shortly.',err:'Something went wrong. Please try again in a moment.',invalid:'Please fill in the required fields.',contact:'Please add your phone or email, depending on how you want us to reach you.',consent:'Please check the box so we can contact you.'}
+  es:{caller:'Cliente',detected:'Detectado',es:'Español',en:'Inglés',sent:'¡Gracias! Recibimos sus datos y le escribimos en menos de 24 horas.',pending:'¡Gracias! Estamos activando el formulario en estos días. Vuelva a intentarlo muy pronto.',err:'No pudimos enviar el formulario. Sus datos siguen aquí.',invalid:'Complete los campos marcados, por favor.',contact:'Escriba su teléfono o su email, según cómo prefiere que le contactemos.',consent:'Marque la casilla para que podamos contactarle.',sending:'Enviando…',mailSubject:'Prueba gratis Contesta AI',mailLink:'Envíenos sus datos por email con un clic.'},
+  en:{caller:'Caller',detected:'Detected',es:'Spanish',en:'English',sent:'Thanks! We got your details and will reach out within 24 hours.',pending:'Thanks! We are switching the form on right now. Please check back shortly.',err:'We couldn\'t send the form. Your details are still here.',invalid:'Please fill in the required fields.',contact:'Please add your phone or email, depending on how you want us to reach you.',consent:'Please check the box so we can contact you.',sending:'Sending…',mailSubject:'Contesta AI free trial',mailLink:'Send us your details by email in one click.'}
 };
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 document.documentElement.classList.remove('no-js');
@@ -77,7 +78,9 @@ if (dataEl) {
   const showN = c => { $('nT').textContent = c.done[0]; $('nD').textContent = c.done[1]; notif.classList.add('show') };
   async function play(i) {
     const my = ++run; cur = i; secs = 0; drawTabs();
-    const c = CALLS[i]; log.innerHTML = ''; notif.classList.remove('show'); who.textContent = '';
+    const c = CALLS[i]; log.innerHTML = ''; who.textContent = '';
+    /* hide the previous call's card at once, so its text never shows next to the new business */
+    notif.style.transition = 'none'; notif.classList.remove('show'); $('nT').textContent = ''; $('nD').textContent = ''; void notif.offsetWidth; notif.style.transition = '';
     $('biz').textContent = c.biz;
     const pg = tabs.children[i].querySelector('.pg');
     if (reduce) { c.m.forEach(m => { bubble(m).textContent = m[2] }); setLang(c.m[c.m.length-1][1]); showN(c); return }
@@ -132,18 +135,34 @@ if (f) f.addEventListener('submit', async e => {
   if ((pref === 'phone' && ph.replace(/\D/g, '').length < 10) || (pref === 'email' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))) { ok.textContent = T.contact; (pref === 'phone' ? f.phone : f.email).focus(); return }
   if (!f.consent.checked) { ok.textContent = T.consent; return }
   if (!CONFIG.FORM_ENDPOINT) { ok.textContent = T.pending; return }
-  try {
-    const data = Object.fromEntries(new FormData(f)); delete data._honey; data.consent = f.consent.checked ? 'yes' : 'no';
-    data.lang = L; data.page = location.pathname; data.sent_at = new Date().toISOString();
-    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 15000);
-    // text/plain keeps it a "simple" request (no CORS preflight), which Apps Script requires
-    const r = await fetch(CONFIG.FORM_ENDPOINT, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(data), signal:ctl.signal});
-    clearTimeout(tm);
-    if (!r.ok) throw 0;
-    let j = {}; try { j = await r.json() } catch(_) {}
-    if (j.ok === false) throw 0;
-    ok.textContent = T.sent; ok.classList.add('good'); f.reset(); syncReq();
-  } catch(_) { ok.textContent = T.err }
+  const data = Object.fromEntries(new FormData(f)); delete data._honey; data.consent = f.consent.checked ? 'yes' : 'no';
+  data.lang = L; data.page = location.pathname; data.sent_at = new Date().toISOString();
+  const btn = f.querySelector('[type=submit]'); if (btn) btn.disabled = true;
+  ok.textContent = T.sending;
+  // text/plain keeps it a "simple" request (no CORS preflight), which Apps Script requires
+  const send = async () => {
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 30000);
+    try {
+      const r = await fetch(CONFIG.FORM_ENDPOINT, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(data), signal:ctl.signal});
+      let j = {}; try { j = await r.json() } catch(_) {}
+      if (r.ok && j.ok !== false) return 'ok';
+      const e = String(j.error || '').toLowerCase();
+      if (e.includes('consent')) return 'consent';
+      if (e.includes('dato') || e.includes('invalid') || e.includes('valid')) return 'invalid';
+      return 'retry';
+    } catch(_) { return 'retry' } finally { clearTimeout(tm) }
+  };
+  let res = await send();
+  if (res === 'retry') { await new Promise(r => setTimeout(r, 1500)); res = await send() }
+  if (btn) btn.disabled = false;
+  if (res === 'ok') { ok.textContent = T.sent; ok.classList.add('good'); f.reset(); syncReq(); return }
+  if (res === 'consent') { ok.textContent = T.consent; return }
+  if (res === 'invalid') { ok.textContent = T.invalid; return }
+  /* the receiver is down: keep the form filled in and offer an email with the details already written */
+  const lines = ['name','business','phone','email','contact_pref','trade','state','language','message'].filter(k => data[k]).map(k => k + ': ' + data[k]);
+  const href = 'mailto:' + CONFIG.EMAIL + '?subject=' + encodeURIComponent(T.mailSubject) + '&body=' + encodeURIComponent(lines.join('\n') + '\nconsent: ' + data.consent + '\npage: ' + data.page);
+  ok.textContent = T.err + ' ';
+  const a = document.createElement('a'); a.href = href; a.textContent = T.mailLink; ok.appendChild(a);
 });
 
 });
