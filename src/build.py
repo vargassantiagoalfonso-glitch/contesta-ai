@@ -566,18 +566,20 @@ def industry(lang, ind):
 
 PRIV = {
 'en': ('Privacy policy','How Contesta AI handles the information you send us and the calls we answer for our clients.',
- [('What we collect','When you fill out our form we receive your name, business name, phone, email, trade, state and message. When we answer calls for a client business, the call audio, transcript and the details the caller gives are processed so we can deliver the message to that business.'),
+ [('What we collect','When you fill out our form we receive your name, business name, phone, email, trade, state, message, how you prefer to be contacted and your consent to be contacted. When we answer calls for a client business, the call audio, transcript and the details the caller gives are processed so we can deliver the message to that business.'),
   ('How we use it','Only to contact you about Contesta AI, to set up and run the service, and to improve the quality of the receptionist. We do not sell your information.'),
+  ('Website statistics','We use Cloudflare Web Analytics to count visits and see which pages are useful. It sets no cookies and does not identify you.'),
   ('Who processes it','We use trusted providers to run the service, including our voice AI platform and email provider. They process data only on our behalf.'),
   ('AI disclosure and recording','Calls are answered by an AI receptionist. If a caller asks, it says so. Callers are told at the start that the call is recorded.'),
   ('Your choices','You can ask us to see, correct or delete your information at any time by writing to '+EMAIL+'.'),
   ('Updates','We may update this policy as the service grows. The date below shows the latest version.')]),
-'es': ('Política de privacidad','Cómo maneja Contesta AI la información que nos envías y las llamadas que atendemos para nuestros clientes.',
- [('Qué recopilamos','Cuando llenas nuestro formulario recibimos tu nombre, el nombre del negocio, teléfono, email, tipo de negocio, estado y mensaje. Cuando atendemos llamadas para un negocio cliente, procesamos el audio, la transcripción y los datos que da quien llama, para entregarle el mensaje a ese negocio.'),
-  ('Para qué lo usamos','Solo para contactarte sobre Contesta AI, configurar y operar el servicio, y mejorar la calidad de la recepcionista. No vendemos tu información.'),
+'es': ('Política de privacidad','Cómo maneja Contesta AI la información que nos envía y las llamadas que atendemos para nuestros clientes.',
+ [('Qué recopilamos','Cuando usted llena nuestro formulario recibimos su nombre, el nombre del negocio, teléfono, email, tipo de negocio, estado, mensaje, cómo prefiere que lo contactemos y su consentimiento para contactarlo. Cuando atendemos llamadas para un negocio cliente, procesamos el audio, la transcripción y los datos que da quien llama, para entregarle el mensaje a ese negocio.'),
+  ('Para qué lo usamos','Solo para contactarlo sobre Contesta AI, configurar y operar el servicio, y mejorar la calidad de la recepcionista. No vendemos su información.'),
+  ('Estadísticas del sitio','Usamos Cloudflare Web Analytics para contar visitas y ver qué páginas son útiles. No usa cookies y no lo identifica.'),
   ('Quién la procesa','Usamos proveedores de confianza para operar el servicio, como nuestra plataforma de voz con IA y nuestro proveedor de email. Solo procesan datos por encargo nuestro.'),
   ('Aviso de IA y grabación','Las llamadas las atiende una recepcionista con inteligencia artificial. Si quien llama pregunta, lo dice. Al inicio se avisa que la llamada se graba.'),
-  ('Tus opciones','Puedes pedirnos ver, corregir o borrar tu información en cualquier momento escribiendo a '+EMAIL+'.'),
+  ('Sus opciones','Puede pedirnos ver, corregir o borrar su información en cualquier momento escribiendo a '+EMAIL+'.'),
   ('Cambios','Podemos actualizar esta política a medida que crezca el servicio. La fecha de abajo indica la versión más reciente.')]),
 }
 def privacy(lang):
