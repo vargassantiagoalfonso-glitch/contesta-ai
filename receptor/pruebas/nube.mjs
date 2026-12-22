@@ -1,8 +1,6 @@
 // Prueba el receptor en un entorno aislado, con datos inventados y secretos aleatorios que solo existen durante la prueba.
-//   node pruebas/nube.mjs --local      en este equipo (wrangler dev)
-//   node pruebas/nube.mjs --temporal   en una cuenta temporal de Cloudflare, sin usuario ni tarjeta, que se borra al terminar
-// La opción temporal implica aceptar los términos de Cloudflare: exige ACEPTO_TERMINOS_CLOUDFLARE=si, que decide el titular.
-import { execFileSync, spawn } from 'node:child_process';
+//   npm run sandbox      (wrangler dev, en este equipo o en GitHub Actions; no usa ninguna cuenta de Cloudflare)
+import { spawn } from 'node:child_process';
 import { createHmac, randomBytes } from 'node:crypto';
 import { appendFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -10,10 +8,6 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sign as firmarRetell } from 'retell-sdk/lib/webhook_auth';
 import Stripe from 'stripe';
-
-const temporal = process.argv.includes('--temporal');
-if (!temporal && !process.argv.includes('--local')) { console.error('Indica --local o --temporal'); process.exit(2); }
-if (temporal && process.env.ACEPTO_TERMINOS_CLOUDFLARE !== 'si') { console.error('Falta la autorización: ACEPTO_TERMINOS_CLOUDFLARE=si'); process.exit(2); }
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url));
 const CONF = ['--config', 'pruebas/nube/wrangler.toml'];
@@ -27,31 +21,19 @@ const SEC = {
 const carpeta = mkdtempSync(join(tmpdir(), 'sandbox-'));
 const archivo = join(carpeta, 'secretos.env');
 writeFileSync(archivo, Object.entries(SEC).map(([k, v]) => `${k}=${v}`).join('\n'), { mode: 0o600 });
-// La salida de wrangler incluye un enlace para quedarse con la cuenta: nunca se muestra entera.
-const ocultar = s => String(s).replace(/https?:\/\/\S+/g, '[enlace oculto]').replace(/[\w-]{32,}/g, '[oculto]');
+const ocultar = s => String(s).replace(/[\w-]{32,}/g, '[oculto]');
 const espera = ms => new Promise(r => setTimeout(r, ms));
 
-let base, dev;
+const base = 'http://127.0.0.1:8791';
+let dev;
 async function encender() {
-  if (temporal) {
-    let salida;
-    try { salida = execFileSync(process.execPath, [WRANGLER, 'deploy', '--temporary', ...CONF, '--secrets-file', archivo], { cwd: RAIZ, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); }
-    catch (e) { throw new Error('No se pudo desplegar: ' + ocultar(`${e.stdout}\n${e.stderr}`).slice(-1500)); }
-    base = salida.match(/https:\/\/contesta-ai-sandbox-receptor\.[\w.-]+\.workers\.dev/)?.[0];
-    if (!base) throw new Error('El despliegue no devolvió una dirección: ' + ocultar(salida).slice(-1500));
-  } else {
-    base = 'http://127.0.0.1:8791';
-    dev = spawn(process.execPath, [WRANGLER, 'dev', ...CONF, '--port', '8791', '--env-file', archivo, '--persist-to', join(carpeta, 'estado')], { cwd: RAIZ, stdio: 'ignore' });
-  }
+  dev = spawn(process.execPath, [WRANGLER, 'dev', ...CONF, '--port', '8791', '--env-file', archivo, '--persist-to', join(carpeta, 'estado')], { cwd: RAIZ, stdio: 'ignore' });
   for (let i = 0; i < 60; i++) { try { if ((await fetch(base + '/salud')).status === 200) return; } catch { /* aún arrancando */ } await espera(1000); }
   throw new Error('El receptor no arrancó');
 }
 function apagar() {
   if (dev) dev.kill('SIGTERM');
   rmSync(carpeta, { recursive: true, force: true });
-  if (!temporal || !base) return;
-  try { execFileSync(process.execPath, [WRANGLER, 'delete', '--temporary', '--force', ...CONF], { cwd: RAIZ, stdio: 'ignore' }); anotar('El Worker temporal se borró al terminar.'); }
-  catch { anotar('No se pudo borrar el Worker temporal: Cloudflare lo elimina solo antes de 60 minutos.'); }
 }
 
 /* ---------- emisores: datos inventados, firmados con los SDK oficiales ---------- */
@@ -61,7 +43,7 @@ const llamada = (id, extra = {}) => JSON.stringify({ event: 'call_analyzed', cal
 const retell = async (cuerpo, o = {}) => enviar('/retell', o.enviado ?? cuerpo, { 'x-retell-signature': o.firma ?? await firmarRetell(cuerpo, SEC.RETELL_WEBHOOK_KEY) });
 const factura = (evento, o = {}) => JSON.stringify({ id: evento, object: 'event', livemode: false, type: 'invoice.paid', created: 1, data: { object: { id: o.id || 'in_sandbox', customer: 'cus_sandbox', amount_paid: 19700, currency: 'usd', lines: { data: [] } } }, ...o.evento });
 const stripe = async (cuerpo, clave = SEC.STRIPE_WEBHOOK_SECRET) => enviar('/stripe', cuerpo, { 'stripe-signature': await Stripe.webhooks.generateTestHeaderStringAsync({ payload: cuerpo, secret: clave }) });
-const form = (datos, origin = 'https://contesta-ai.pages.dev') => enviar('/form', JSON.stringify({ name: 'Prueba', business: 'Sandbox', phone: '2105550100', turnstile: 'XXXX.DUMMY.TOKEN.XXXX', ...datos }), { origin });
+const form = (datos, origin = 'https://contesta-ai.pages.dev') => enviar('/form', JSON.stringify({ name: 'Prueba', business: 'Sandbox', phone: '2105550100', consent: 'yes', turnstile: 'XXXX.DUMMY.TOKEN.XXXX', ...datos }), { origin });
 const entregas = async () => (await fetch(base + '/sandbox/entregas', { headers: admin })).json();
 async function entregado(clave, segundos = 20) {
   for (let i = 0; i < segundos; i++) { const v = (await entregas()).find(x => x.clave === clave); if (v?.entregas) return v; await espera(1000); }
@@ -105,13 +87,13 @@ async function probar() {
   await prueba('Llamada de 3 MB aceptada y de 9 MB rechazada', async () => {
     igual([await retell(llamada('call_larga', { transcript: 'x'.repeat(3e6) })), await retell(llamada('call_enorme', { transcript: 'x'.repeat(9e6) }))], [200, 413]);
   });
-  await prueba('Formulario: otro origen rechazado y robot ignorado', async () => {
-    igual([await form({}, 'https://otra-web.test'), await form({ website: 'http://spam.test' })], [403, 200]);
+  await prueba('Formulario: otro origen o sin consentimiento, rechazado; robot ignorado', async () => {
+    igual([await form({}, 'https://otra-web.test'), await form({ consent: 'no' }), await form({ website: 'http://spam.test' })], [403, 422, 200]);
   });
   // Con Turnstile real responde 403 (válido, pero no es de nuestra web); sin conexión con Turnstile, 503. Nunca deja pasar.
   const conToken = await form({});
-  await prueba(conToken === 503 && !temporal ? 'Formulario: sin conexión con Turnstile, rechaza' : 'Formulario: Turnstile real consultado y token que no es de nuestra web rechazado',
-    async () => igual(conToken, temporal ? 403 : conToken === 503 ? 503 : 403));
+  await prueba(conToken === 503 ? 'Formulario: sin conexión con Turnstile, rechaza' : 'Formulario: Turnstile real consultado y token que no es de nuestra web rechazado',
+    async () => igual([403, 503].includes(conToken), true));
   await prueba('Formulario: límite de envíos por visitante', async () => {
     const r = []; for (let i = 0; i < 40 && !r.includes(429); i++) r.push(await form({ website: 'x' }));
     igual(r.includes(429), true);
@@ -131,7 +113,7 @@ async function probar() {
   });
 }
 
-try { await encender(); anotar(`## Receptor en entorno ${temporal ? 'temporal de Cloudflare' : 'local'}`); await probar(); }
+try { await encender(); anotar('## Receptor en entorno aislado'); await probar(); }
 catch (e) { fallos++; anotar('❌ ' + ocultar(e.message)); }
 finally { apagar(); }
 anotar(fallos ? `**${fallos} con fallo**` : '**Todo pasó**');

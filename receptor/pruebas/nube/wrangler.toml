@@ -1,5 +1,5 @@
-# Entorno de pruebas aislado y temporal. Usa el código real de ../../src sin cambios y sustituye a Google por un puente simulado.
-# No comparte nombre, base de datos ni secretos con producción. Lo usa ../nube.mjs; no se despliega a mano.
+# Entorno de pruebas aislado. Usa el código real de ../../src sin cambios y sustituye a Google por un puente simulado.
+# No comparte nombre, base de datos ni secretos con producción. Lo usa ../nube.mjs; no se despliega.
 name = "contesta-ai-sandbox-receptor"
 main = "worker.js"
 compatibility_date = "2026-12-01"

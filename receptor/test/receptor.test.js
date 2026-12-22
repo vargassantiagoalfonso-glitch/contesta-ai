@@ -103,9 +103,14 @@ prueba('Formulario legítimo: llega el correo y el prospecto, sin el token ni ca
   const r = await deForm(b, contacto({ inventado: 'X-DESCONOCIDO' }));
   assert.equal(r.status, 200); assert.equal(r.headers.get('access-control-allow-origin'), ORIGEN); await b.vaciar();
   assert.equal(b.filas('prospectos').length, 1); assert.equal(b.google.mails.length, 1);
-  assert.match(b.google.mails[0].body, /contact_pref: phone[\s\S]*consent: yes/);
+  assert.match(b.google.mails[0].body, /Prefiere: teléfono[\s\S]*Consentimiento: sí/);
   assert.doesNotMatch(b.sobres[0], /X-DESCONOCIDO|token-valido/);
 });
+prueba('Formulario: sin consentimiento se rechaza en el servidor', async b => {
+  for (const consent of ['no', undefined]) assert.equal((await deForm(b, contacto({ consent }))).status, 422);
+  await sinEfecto(b);
+});
+
 prueba('Formulario: basta con email o con teléfono; sin ninguno, o mal escritos, se rechaza', async b => {
   assert.equal((await deForm(b, contacto({ phone: '' }))).status, 200);
   assert.equal((await deForm(b, contacto({ email: '' }))).status, 200);

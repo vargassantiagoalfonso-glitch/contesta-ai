@@ -23,6 +23,7 @@ export async function deFormulario(request, env) {
   const datos = {};
   for (const [k, max] of Object.entries(CAMPOS)) { const v = limpio(b[k], max); if (v) datos[k] = v; }
   const mensaje = limpio(b.message, 2000, true); if (mensaje) datos.message = mensaje;
+  if (datos.consent !== 'yes') throw new Rechazo(422, 'consentimiento');
   if (datos.email && !/^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]{2,}$/.test(datos.email)) throw new Rechazo(422, 'email');
   if (datos.phone && datos.phone.replace(/\D/g, '').length < 7) throw new Rechazo(422, 'telefono');
   if (!datos.name || !datos.business || !(datos.email || datos.phone)) throw new Rechazo(422, 'faltan_datos');

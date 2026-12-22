@@ -150,6 +150,60 @@ test('Pago: la comisión real se anota aunque la factura no traiga charge (API n
   assert.ok(movs.includes('Comisiones Stripe:6.01'), movs.join(','));
 });
 
+/* ---------- Formulario de la web ---------- */
+const lead = (o = {}) => Object.assign({ name: 'Ana Ficticia', business: 'Techos Ficticios', phone: '(210) 555-0100', email: 'ana@ficticia.test', trade: 'Techos', state: 'TX',
+  language: 'Español', message: 'Hola, ¿precio?', contact_pref: 'phone', consent: 'yes', lang: 'es', page: '/es/', website: '' }, o);
+const enviar = (h, b) => JSON.parse(h.api.doPost({ parameter: { src: 'form' }, postData: { contents: JSON.stringify(b) } }).s);
+const pros = h => h.db[h.api.DB.prospectos] || [];
+test('Formulario: un prospecto correcto llega al correo y a Notion con consentimiento, idioma y preferencia', () => {
+  const h = make(); assert.deepStrictEqual(enviar(h, lead()), { ok: true });
+  assert.strictEqual(h.mails.length, 1); assert.ok(/Prefiere: teléfono[\s\S]*Consentimiento: sí, 20/.test(h.mails[0].body));
+  const p = pros(h)[0].properties; assert.strictEqual(p.Idioma.select.name, 'ES'); assert.strictEqual(p.Estado.status.name, 'Respondió');
+  assert.ok(/por teléfono/.test(p['Próximo paso'].rich_text[0].text.content));
+});
+test('Formulario: sin consentimiento, incompleto o mal escrito se rechaza en el servidor y no guarda nada', () => {
+  const h = make();
+  for (const o of [{ consent: 'no' }, { consent: undefined }]) assert.strictEqual(enviar(h, lead(o)).error, 'consentimiento');
+  for (const o of [{ name: '' }, { business: ' ' }, { phone: '', email: '' }, { phone: '12' }, { email: 'no-es-email' }, { email: 'a@b.test,c@d.test' }, { name: { a: 1 } }]) assert.strictEqual(enviar(h, lead(o)).error, 'datos', JSON.stringify(o));
+  assert.strictEqual(enviar(h, 'texto').ok, false);
+  assert.strictEqual(h.mails.length + pros(h).length, 0);
+});
+test('Formulario: robot ignorado, campos inventados descartados y longitudes limitadas', () => {
+  const h = make(); assert.deepStrictEqual(enviar(h, lead({ website: 'x' })), { ok: true }); assert.deepStrictEqual(enviar(h, lead({ _honey: 'x' })), { ok: true });
+  assert.strictEqual(h.mails.length, 0);
+  enviar(h, lead({ inventado: 'NO-DEBE-SALIR', business: 'A\nBcc: x' + 'z'.repeat(500), message: 'm'.repeat(9000) }));
+  assert.ok(!/NO-DEBE-SALIR/.test(JSON.stringify([h.mails, h.db]))); assert.ok(!/\n/.test(h.mails[0].subject)); assert.ok(h.mails[0].body.length < 3000);
+});
+test('Formulario: el doble envío cuenta una vez y el tope por contacto frena la repetición', () => {
+  const h = make(); enviar(h, lead()); assert.strictEqual(enviar(h, lead()).duplicado, true);
+  assert.strictEqual(h.mails.length, 1); assert.strictEqual(pros(h).length, 1);
+  const r = []; for (let i = 0; i < 8; i++) r.push(enviar(h, lead({ message: 'otro ' + i })).error); assert.strictEqual(r.filter(x => x === 'rate').length, 4);
+});
+test('Formulario: una avalancha no pierde prospectos ni agota el correo', () => {
+  const h = make(); for (let i = 0; i < 60; i++) assert.strictEqual(enviar(h, lead({ phone: '210555' + (1000 + i), email: '' })).ok, true);
+  assert.strictEqual(pros(h).length, 60); assert.strictEqual(h.mails.length, 31);
+  for (let i = 60; i < 210; i++) enviar(h, lead({ phone: '210555' + (1000 + i), email: '' })); assert.strictEqual(pros(h).length, 200);
+});
+test('Formulario: el posible spam se aparta sin correo y sin perderse', () => {
+  const h = make(); enviar(h, lead({ message: 'http://a.test http://b.test www.c.test' }));
+  assert.strictEqual(h.mails.length, 0); assert.strictEqual(pros(h)[0].properties.Prioridad.select.name, 'Baja');
+});
+test('Formulario: si falla Notion o el correo, se guarda y se reintenta sin repetir lo ya hecho', () => {
+  let notion = true, correo = false;
+  const h = make({}, { fetch: u => (notion && u.includes('api.notion.com') ? { code: 502, body: '{}' } : null), correoCaido: () => correo });
+  assert.deepStrictEqual(enviar(h, lead()), { ok: true, pendiente: true }); assert.strictEqual(h.mails.length, 1);
+  assert.strictEqual(enviar(h, lead()).duplicado, true);
+  h.api.vigilarReceptor(); assert.ok(h.mails.some(m => /sin entregar/.test(m.body)));
+  notion = false; h.mails.length = 0; h.api.vigilarReceptor(); assert.strictEqual(pros(h).length, 1); assert.strictEqual(h.mails.length, 0);
+  assert.ok(!Object.keys(h.store).some(k => k.startsWith('lead_')));
+  correo = true; assert.strictEqual(enviar(h, lead({ message: 'dos' })).pendiente, true); assert.strictEqual(pros(h).length, 2);
+  correo = false; h.api.vigilarReceptor(); assert.strictEqual(h.mails.length, 1); assert.strictEqual(pros(h).length, 2);
+});
+test('Errores: el registro no guarda correos, teléfonos ni claves', () => {
+  const h = make(); const s = h.api.sinDatos_('Notion 400: ana@ficticia.test (210) 555-0100 ntn_abc123');
+  assert.ok(!/ana@|555|abc123/.test(s), s);
+});
+
 results.forEach(r => console.log(r[0] + '  ' + r[1]));
 const f = results.filter(r => r[0] === 'FALLA').length;
 console.log(`\n${results.length - f}/${results.length} pruebas pasan`);
