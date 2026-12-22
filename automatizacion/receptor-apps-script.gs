@@ -507,3 +507,22 @@ function probarRetell() {
       problem: 'Gotera en el techo tras la tormenta', appointment_request: 'Martes por la mañana', is_urgent: true,
       wants_human: false, is_spam: false, message_for_owner: '', resumen_para_el_dueno: 'PRUEBA: gotera urgente, pide visita el martes.' } } } })));
 }
+
+/** Prueba de entrega REAL a un buzón de cliente (no al interno): usa un cliente ficticio con alias +cliente1 del correo
+ *  del negocio, deja CLIENTS como estaba y marca la fila de Notion como PRUEBA. */
+function probarEntregaCliente() {
+  const antes = P.getProperty('CLIENTS'), agent = 'agent_PRUEBA_cliente1', now = Date.now();
+  const destino = prop('OPS_EMAIL').replace('@', '+cliente1@');
+  try {
+    const c = JSON.parse(antes || '{}');
+    c[agent] = { name: 'PRUEBA Cliente 1', owner_email: destino, lang: 'en', tz: 'America/Chicago', overage: false, trial: true,
+                 trial_start: Utilities.formatDate(new Date(), 'America/Chicago', 'yyyy-MM-dd') };
+    P.setProperty('CLIENTS', JSON.stringify(c));
+    const r = onRetell({ event: 'call_analyzed', call: { call_id: 'PRUEBA_ENTREGA_' + now, agent_id: agent, from_number: '+12105550199',
+      start_timestamp: now - 90000, end_timestamp: now, duration_ms: 90000,
+      call_analysis: { custom_analysis_data: { caller_name: 'PRUEBA Mary Lopez', callback_phone: '210-555-0199', problem: 'PRUEBA: AC not cooling',
+        is_urgent: false, language: 'mixed', resumen_para_el_dueno: 'PRUEBA de entrega al buzón del cliente.' } } } });
+    Logger.log('Enviado a ' + destino + ' -> ' + JSON.stringify(r));
+  } finally { if (antes === null) P.deleteProperty('CLIENTS'); else P.setProperty('CLIENTS', antes); }
+  Logger.log('CLIENTS restaurado: ' + (P.getProperty('CLIENTS') === antes));
+}
