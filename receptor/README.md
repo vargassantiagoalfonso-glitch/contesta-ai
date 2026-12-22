@@ -58,6 +58,8 @@ Cada paso se puede deshacer sin tocar los demás.
 
 1. **Worker de pruebas.** Cloudflare > Workers > Import repository: directorio raíz `receptor`, build `npm test`, deploy
    `npx wrangler deploy`. Sin secretos responde 503 a todo, así que es seguro. Después, poner los secretos.
+   Cloudflare crea en ese paso un token de despliegue. Antes, cambiar el subdominio de la cuenta (Workers & Pages >
+   Account details) a uno sin nombre personal: aparece en la URL pública del formulario.
 2. **Apps Script.** Añadir `puente.gs`, actualizar `receptor-apps-script.gs`, poner `PUENTE_SECRETO`, `RECEPTOR_URL` y
    `RECEPTOR_ADMIN`, y publicar una versión nueva con la misma URL. La entrada antigua sigue abierta: nada cambia todavía.
 3. **Probar con servicios reales en modo prueba:** evento de prueba desde Stripe sandbox, una llamada de prueba en Retell y
