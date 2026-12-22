@@ -307,3 +307,15 @@ html[lang=en] [data-l=es],html[lang=es] [data-l=en]{display:none!important}
 .allcta b{display:block;font-size:20px;margin-bottom:4px}.allcta span{color:#b9bec6;font-size:15px}
 @media (max-width:900px){.allbiz ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:600px){.allbiz ul{grid-template-columns:1fr}.allcta{flex-direction:column;align-items:flex-start}}
+/* contact preference + consent */
+.how{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.how legend{font-size:13.5px;font-weight:600;color:var(--ink2);padding:0;margin-bottom:6px;width:100%}
+form label.pill{display:inline-flex;align-items:center;gap:0;cursor:pointer}
+.pill input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+.pill span{display:inline-block;padding:10px 16px;border-radius:999px;border:1.5px solid var(--line);font-size:14.5px;font-weight:600;transition:background .2s,border-color .2s,color .2s}
+.pill input:checked+span{background:var(--ink);border-color:var(--ink);color:#fff}
+.pill input:focus-visible+span{box-shadow:0 0 0 4px rgba(255,79,31,.25)}
+.req[hidden]{display:none}
+form label.consent{display:flex;gap:10px;align-items:flex-start;font-weight:500;color:var(--mute);font-size:13.5px;line-height:1.45}
+.consent input{width:18px;height:18px;min-height:0;margin-top:2px;flex:none;accent-color:var(--sig);padding:0}
+.req{font-weight:600}
