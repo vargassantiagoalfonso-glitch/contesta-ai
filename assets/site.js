@@ -4,8 +4,8 @@ const CONFIG = {
   FORM_ENDPOINT: "https://script.google.com/macros/s/AKfycbylcZ3aVF-BxWMHVNE8yelEd1P9G0pw9lxDATqRCpXrFXZrhHb2N8m8d-hEpXqdZrwa_g/exec?src=form"
 };
 const TT = {
-  es:{caller:'Cliente',detected:'Detectado',es:'Español',en:'Inglés',sent:'¡Gracias! Recibimos sus datos y le escribimos en menos de 24 horas.',pending:'¡Gracias! Estamos activando el formulario en estos días. Vuelva a intentarlo muy pronto.',err:'Algo salió mal. Inténtelo de nuevo en un momento.',invalid:'Complete los campos marcados, por favor.'},
-  en:{caller:'Caller',detected:'Detected',es:'Spanish',en:'English',sent:'Thanks! We got your details and will reach out within 24 hours.',pending:'Thanks! We are switching the form on right now. Please check back shortly.',err:'Something went wrong. Please try again in a moment.',invalid:'Please fill in the required fields.'}
+  es:{caller:'Cliente',detected:'Detectado',es:'Español',en:'Inglés',sent:'¡Gracias! Recibimos sus datos y le escribimos en menos de 24 horas.',pending:'¡Gracias! Estamos activando el formulario en estos días. Vuelva a intentarlo muy pronto.',err:'Algo salió mal. Inténtelo de nuevo en un momento.',invalid:'Complete los campos marcados, por favor.',contact:'Escriba su teléfono o su email, según cómo prefiere que le contactemos.',consent:'Marque la casilla para que podamos contactarle.'},
+  en:{caller:'Caller',detected:'Detected',es:'Spanish',en:'English',sent:'Thanks! We got your details and will reach out within 24 hours.',pending:'Thanks! We are switching the form on right now. Please check back shortly.',err:'Something went wrong. Please try again in a moment.',invalid:'Please fill in the required fields.',contact:'Please add your phone or email, depending on how you want us to reach you.',consent:'Please check the box so we can contact you.'}
 };
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 document.documentElement.classList.remove('no-js');
@@ -28,6 +28,12 @@ const setLang = (l, save) => {
   html.lang = l;
   if (meta[l]) { document.title = meta[l].t; const d = document.querySelector('meta[name=description]'); if (d) d.setAttribute('content', meta[l].d) }
   if (save) try { localStorage.setItem('ca_lang', l) } catch(_) {}
+  /* keep the address in step with the language: /roofing/ <-> /es/techos/ (same page, no reload) */
+  if (meta[l] && meta[l].u && location.pathname !== meta[l].u && history.replaceState) {
+    const h = location.hash.slice(1), hash = h ? '#' + (l === 'es' ? (h.endsWith('-es') ? h : h + '-es') : h.replace(/-es$/, '')) : '';
+    const q = new URLSearchParams(location.search); q.delete('lang'); const qs = q.toString();
+    try { history.replaceState(null, '', meta[l].u + (qs ? '?' + qs : '') + hash) } catch(_) {}
+  }
 };
 setLang(html.lang === 'es' ? 'es' : 'en', false);
 document.querySelectorAll('.langbtn').forEach(b => b.addEventListener('click', () => {
@@ -114,14 +120,20 @@ if (calc) {
 
 /* form */
 const f = $('lead');
+const syncReq = () => { if (!f) return; const v = (f.querySelector('[name=contact_pref]:checked') || {}).value || 'phone'; f.querySelectorAll('.req').forEach(r => r.hidden = r.dataset.for !== v) };
+if (f) { f.querySelectorAll('[name=contact_pref]').forEach(r => r.addEventListener('change', syncReq)); syncReq() }
 if (f) f.addEventListener('submit', async e => {
   e.preventDefault();
   const ok = $('ok'); ok.style.display = 'block'; ok.classList.remove('good');
   if (f._honey.value) return;
-  if (![...f.querySelectorAll('[required]')].every(i => i.value.trim())) { ok.textContent = T.invalid; return }
+  if (![f.name, f.business].every(i => i.value.trim())) { ok.textContent = T.invalid; return }
+  const pref = (f.querySelector('[name=contact_pref]:checked') || {}).value || 'phone';
+  const ph = f.phone.value.trim(), em = f.email.value.trim();
+  if ((pref === 'phone' && ph.replace(/\D/g, '').length < 10) || (pref === 'email' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))) { ok.textContent = T.contact; (pref === 'phone' ? f.phone : f.email).focus(); return }
+  if (!f.consent.checked) { ok.textContent = T.consent; return }
   if (!CONFIG.FORM_ENDPOINT) { ok.textContent = T.pending; return }
   try {
-    const data = Object.fromEntries(new FormData(f)); delete data._honey;
+    const data = Object.fromEntries(new FormData(f)); delete data._honey; data.consent = f.consent.checked ? 'yes' : 'no';
     data.lang = L; data.page = location.pathname; data.sent_at = new Date().toISOString();
     const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 15000);
     // text/plain keeps it a "simple" request (no CORS preflight), which Apps Script requires
@@ -130,7 +142,7 @@ if (f) f.addEventListener('submit', async e => {
     if (!r.ok) throw 0;
     let j = {}; try { j = await r.json() } catch(_) {}
     if (j.ok === false) throw 0;
-    ok.textContent = T.sent; ok.classList.add('good'); f.reset();
+    ok.textContent = T.sent; ok.classList.add('good'); f.reset(); syncReq();
   } catch(_) { ok.textContent = T.err }
 });
 

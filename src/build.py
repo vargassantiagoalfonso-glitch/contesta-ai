@@ -15,12 +15,22 @@ E = html.escape
 IND = {i['key']: i for i in INDUSTRIES}
 
 SLUG_EN = {'privacidad':'privacy', **{i['slug']['es']: i['slug']['en'] for i in INDUSTRIES}}
+SLUG_ES = {v: k for k, v in SLUG_EN.items()}
 def url(lang, slug=''):
-    """One URL per page for both languages (language is switched in the page)."""
+    """Each page has a stable URL per language (/roofing/ and /es/techos/). Both serve the same
+    bilingual page; the switch swaps the language in place and updates the address."""
+    if lang == 'es':
+        slug = SLUG_ES.get(slug, slug)
+        return '/es' + ('/' + slug if slug else '') + '/'
     slug = SLUG_EN.get(slug, slug)
     return ('/' + slug if slug else '') + '/'
-def old_es(slug=''):
-    return '/es' + ('/' + slug if slug else '') + '/'
+def to_en(path):
+    if not path.startswith('/es/'): return path
+    slug = path[4:].strip('/')
+    return url('en', SLUG_EN.get(slug, slug))
+def to_es(path):
+    slug = path.strip('/')
+    return url('es', SLUG_ES.get(slug, slug))
 META, LDS, PARTS = {}, {}, {}
 def abs_url(path): return SITE + path
 def rel(path): return BASE + path
@@ -64,7 +74,7 @@ S = {
   skip='Ir al contenido', menu='Menú',
   demo_line='Llamada simulada con un negocio ficticio. Las llamadas reales usan el nombre, servicios y horario de tu negocio.',
   demo_sub='Contesta AI · contestando', lang_label='Idioma',
-  footer_tag='Recepcionista con IA bilingüe para negocios de servicios en EE. UU.',
+  footer_tag='Recepcionista con IA bilingüe para negocios locales en EE. UU.',
   f_product='Producto', f_ind='Industrias', f_co='Empresa', privacy='Privacidad', contact='Contacto',
   rights='Contesta AI. Los nombres de negocios en las demos son ficticios.',
 )}
@@ -73,19 +83,19 @@ PRICE = {
 'en': dict(kicker='Pricing', h2=['Simple pricing.','Free to start.'],
   lead='One plan, no setup fee and no contract. Try it on your real calls before you pay anything.',
   ribbon='Founders pricing · first 5 businesses', free='30 days or 150 minutes free', then='Then, only if you decide to stay:',
-  per='/ month', items=['400 minutes of calls included every month','English and Spanish included, no add-ons','Set up for you with your services, area and hours','Month to month. Cancel anytime','Extra minutes $0.30, with alerts at 75% and 90%'],
+  per='/ month', items=['400 minutes of calls included every month','English and Spanish included, no add-ons','Set up for you with your services, area and hours','Month to month. Cancel anytime','Extra minutes $0.30, only if you approve them, up to a limit you set'],
   btn='Start my free trial', fine='No credit card for the trial. Nothing is charged unless you choose to continue.',
   trial_h='How the free trial works', trial=[('1','Tell us about your business','Fill out the form. We set up your receptionist with your services, service area, hours and what counts as urgent.'),('2','Use it on real calls','Forward your calls and let it work for 30 days or 150 minutes, whichever comes first.'),('3','You decide','Stay at $197 a month or walk away. There was never a card on file, so nothing is charged.')],
   terms_h='Minutes and billing, in plain words',
-  terms=['Minutes are counted by actual call time.','We alert you by email or text at 75% and again at 90% of your monthly minutes.','Each extra minute costs $0.30 and shows up itemized on your next invoice. No other fees.','No surprise charges: you are warned twice before an extra minute is billed, and nothing at all is billed during the free trial.']),
+  terms=['Minutes are counted by actual call time.','We email you at 75% and again at 90% of your monthly minutes.','Extra minutes are off unless you approve them in writing, with a monthly limit you choose. Each one costs $0.30 and shows up itemized on your invoice. No other fees.','No surprise charges: without your approval no extra minute is ever billed, and nothing at all is billed during the free trial.']),
 'es': dict(kicker='Precio', h2=['Precio claro.','Empiezas gratis.'],
   lead='Un solo plan, sin costo de instalación y sin contrato. Pruébalo con tus llamadas reales antes de pagar nada.',
   ribbon='Precio de fundador · primeros 5 negocios', free='30 días o 150 minutos gratis', then='Después, solo si decides quedarte:',
-  per='/ mes', items=['400 minutos de llamadas incluidos cada mes','Inglés y español incluidos, sin cargos extra','Lo dejamos configurado con tus servicios, zona y horario','Mes a mes. Cancelas cuando quieras','Minuto extra a $0.30, con avisos al 75 % y al 90 %'],
+  per='/ mes', items=['400 minutos de llamadas incluidos cada mes','Inglés y español incluidos, sin cargos extra','Lo dejamos configurado con tus servicios, zona y horario','Mes a mes. Cancelas cuando quieras','Minuto extra a $0.30, solo si lo aprueba, con el límite que usted fije'],
   btn='Empezar mi prueba gratis', fine='Sin tarjeta para la prueba. No se cobra nada a menos que decidas continuar.',
   trial_h='Cómo funciona la prueba gratis', trial=[('1','Cuéntanos de tu negocio','Llena el formulario. Configuramos tu recepcionista con tus servicios, zona de trabajo, horario y qué cuenta como urgente.'),('2','Úsalo con llamadas reales','Desvía tus llamadas y déjalo trabajar 30 días o 150 minutos, lo que llegue primero.'),('3','Tú decides','Te quedas por $197 al mes o lo dejas. Nunca hubo una tarjeta registrada, así que no se cobra nada.')],
   terms_h='Minutos y cobros, en palabras simples',
-  terms=['Los minutos se cuentan por el tiempo real de llamada.','Te avisamos por email o mensaje al llegar al 75 % y otra vez al 90 % de tus minutos del mes.','Cada minuto extra cuesta $0.30 y aparece detallado en tu siguiente factura. Sin otros cargos.','Sin cargos sorpresa: recibes dos avisos antes de que se cobre un minuto extra, y durante la prueba gratis no se cobra absolutamente nada.']),
+  terms=['Los minutos se cuentan por el tiempo real de llamada.','Le avisamos por email al llegar al 75 % y otra vez al 90 % de sus minutos del mes.','Los minutos extra están desactivados hasta que usted los apruebe por escrito, con un límite mensual que usted elige. Cada uno cuesta $0.30 y aparece detallado en su factura. Sin otros cargos.','Sin cargos sorpresa: sin su aprobación nunca se cobra un minuto extra, y durante la prueba gratis no se cobra absolutamente nada.']),
 }
 
 GEN_FAQ = {
@@ -97,7 +107,7 @@ GEN_FAQ = {
  ("Can it book jobs directly on my calendar?","Not yet. Today it takes the appointment request with the day and morning or afternoon, and your office confirms the exact time."),
  ("Can it transfer urgent calls to my cell?","Not yet. Today it marks urgent calls as priority, and if a caller asks for a person it explains that you'll call back and takes the message."),
  ("Does it give prices?","No. It never quotes prices. It collects the details you need to quote the job yourself."),
- ("What happens after 400 minutes?","Extra minutes are $0.30 each. We alert you at 75% and 90% of your minutes so there are no surprises."),
+ ("What happens after 400 minutes?","We email you at 75% and 90% of your minutes. Extra minutes ($0.30 each) are only billed if you approved them beforehand, up to the limit you set."),
  ("Is it only for roofers, plumbers and HVAC?","No. Those trades have their own pages, but it works for any business that gets phone calls: salons, law and immigration offices, real estate, landscaping, cleaning, auto shops, restaurants and more. We write its script with your services, hours and the questions your callers ask."),
 ],
 'es': [
@@ -108,19 +118,19 @@ GEN_FAQ = {
  ("¿Puede agendar trabajos directo en mi calendario?","Todavía no. Hoy toma la solicitud de cita con el día y si es en la mañana o en la tarde, y tu oficina confirma la hora exacta."),
  ("¿Puede pasarme las llamadas urgentes a mi celular?","Todavía no. Hoy marca las llamadas urgentes como prioridad y, si alguien pide hablar con una persona, explica que le devolverás la llamada y toma el recado."),
  ("¿Da precios?","No. Nunca da precios. Junta los datos que necesitas para cotizar tú el trabajo."),
- ("¿Qué pasa después de los 400 minutos?","Cada minuto extra cuesta $0.30. Te avisamos al 75 % y al 90 % de tus minutos para que no haya sorpresas."),
- ("¿Es solo para techos, plomería y aire acondicionado?","Esos son nuestro enfoque, junto con los contratistas hispanos. También funciona para electricistas, empresas de limpieza, talleres mecánicos y otros negocios de servicios."),
+ ("¿Qué pasa después de los 400 minutos?","Le avisamos por email al 75 % y al 90 % de sus minutos. Los minutos extra ($0.30 cada uno) solo se cobran si usted los aprobó antes, hasta el límite que fijó."),
+ ("¿Es solo para techos, plomería y aire acondicionado?","No. Esos oficios tienen su propia página, pero funciona para cualquier negocio que recibe llamadas: salones, abogados e inmigración, bienes raíces, jardinería, limpieza, talleres, restaurantes y más. Escribimos su guion con sus servicios, su horario y las preguntas que hacen sus clientes."),
 ]}
 
 FORM = {
 'en': dict(kicker='Free trial', h2='Get your receptionist set up.', lead='Tell us a bit about your business. We reply within one business day to set up your 30-day trial.',
   points=['No credit card, no contract','We do the setup for you','English or Spanish, whichever you prefer'],
-  name='Your name', biz='Business name', phone='Phone', email='Email', trade='Trade', state='State', pref='Preferred language', msg='Anything we should know? (optional)',
+  name='Your name', biz='Business name', phone='Phone', email='Email', how='How should we contact you?', hows=[('phone','Phone call'),('email','Email')], need='(phone or email)', consent='I agree that Contesta AI may contact me about my trial by the method I chose. No marketing lists, and you can ask us to stop at any time.', trade='Trade', state='State', pref='Preferred language', msg='Anything we should know? (optional)',
   trades=['Roofing','Plumbing','HVAC','Remodeling, painting, drywall or concrete','Electrical','Cleaning','Auto repair','Landscaping or pest control','Salon or barbershop','Law or immigration office','Real estate or property management','Restaurant or catering','Tax, insurance or notary','Other'],
   langs=['English','Spanish'], send='Request my free trial', note='We only use your details to contact you about Contesta AI.', choose='Choose one'),
 'es': dict(kicker='Prueba gratis', h2='Deje lista su recepcionista.', lead='Cuéntenos un poco de su negocio. Le respondemos en menos de un día hábil para activar su prueba de 30 días.',
   points=['Sin tarjeta y sin contrato','Nosotros hacemos la configuración','En español o en inglés, como prefiera'],
-  name='Su nombre', biz='Nombre del negocio', phone='Teléfono', email='Email', trade='Tipo de negocio', state='Estado', pref='Idioma preferido', msg='¿Algo que debamos saber? (opcional)',
+  name='Su nombre', biz='Nombre del negocio', phone='Teléfono', email='Email', how='¿Cómo prefiere que le contactemos?', hows=[('phone','Llamada'),('email','Email')], need='(teléfono o email)', consent='Acepto que Contesta AI me contacte sobre mi prueba por el medio que elegí. No usamos listas de marketing y puede pedirnos que paremos cuando quiera.', trade='Tipo de negocio', state='Estado', pref='Idioma preferido', msg='¿Algo que debamos saber? (opcional)',
   trades=['Techos','Plomería','Aire acondicionado (HVAC)','Remodelación, pintura, drywall o concreto','Electricidad','Limpieza','Taller mecánico','Jardinería o control de plagas','Salón o barbería','Abogados o inmigración','Bienes raíces o administración de propiedades','Restaurante o catering','Impuestos, seguros o notaría','Otro'],
   langs=['Español','Inglés'], send='Quiero mi prueba gratis', note='Solo usamos sus datos para contactarle sobre Contesta AI.', choose='Elija una opción'),
 }
@@ -151,7 +161,7 @@ HOME = {
   faq_k='FAQ', faq_h=['Straight', 'answers.'], faq_lead='Still have a question? Send it with the form and we\'ll answer within one business day.',
 ),
 'es': dict(
-  title='Contesta AI | Recepcionista con IA bilingüe para negocios de servicios',
+  title='Contesta AI | Recepcionista con IA bilingüe para negocios locales',
   desc='Una recepcionista con IA que contesta cada llamada 24/7 en inglés o en español, cambia de idioma a mitad de llamada y toma los datos del trabajo. Para contratistas, salones, abogados, bienes raíces y cualquier negocio local. 30 días gratis.',
   kicker='Recepcionista con IA bilingüe para negocios locales', h1=['Cada llamada contestada.','En inglés o en español.'],
   lead='Contesta AI atiende 24/7, detecta el idioma del cliente desde las primeras palabras y cambia a mitad de llamada si el cliente cambia. Tú recibes los datos del trabajo, no un buzón de voz.',
@@ -218,33 +228,42 @@ KICK_NAME = {'en':{'roofing':'roofers','plumbing':'plumbers','hvac':'HVAC compan
 
 # ---------- building blocks ----------
 def head(lang, title, desc, path, alt_path, ld, og_type='website'):
+    path = to_en(path)
     META.setdefault(path, {})[lang] = (title, desc)
-    if lang == 'en': LDS[path] = ld
+    LDS.setdefault(path, {})[lang] = ld
     return ''
 
-def real_head(path, noindex=False):
-    m = META[path]; t, d = m['en']
-    lds = ''.join('<script type="application/ld+json">' + json.dumps(x, ensure_ascii=False) + '</script>\n' for x in LDS.get(path, []))
-    meta = json.dumps({l: {'t': v[0], 'd': v[1]} for l, v in m.items()}, ensure_ascii=False).replace('</', '<\\/')
+def real_head(path, noindex=False, lang='en'):
+    """path is the English path; lang is the language this file opens in."""
+    m = META[path]; t, d = m[lang]
+    paths = {'en': path, 'es': to_es(path)} if not noindex else {'en': path, 'es': path}
+    me = paths[lang]
+    lds = ''.join('<script type="application/ld+json">' + json.dumps(x, ensure_ascii=False) + '</script>\n' for x in LDS.get(path, {}).get(lang, []))
+    meta = json.dumps({l: {'t': v[0], 'd': v[1], 'u': BASE + paths[l]} for l, v in m.items()}, ensure_ascii=False).replace('</', '<\\/')
+    alts = '' if noindex else (f'<link rel="canonical" href="{abs_url(me)}">\n<link rel="alternate" hreflang="en" href="{abs_url(paths["en"])}">\n'
+            f'<link rel="alternate" hreflang="es" href="{abs_url(paths["es"])}">\n<link rel="alternate" hreflang="x-default" href="{abs_url(paths["en"])}">')
+    loc, loc2 = ('es_US', 'en_US') if lang == 'es' else ('en_US', 'es_US')
+    # Language: the URL decides (Googlebot sees exactly that). A saved choice from the switch wins for people;
+    # with no saved choice, a Spanish browser opening an English URL gets Spanish. ?lang= forces it.
     return f'''<!doctype html>
-<html lang="en" class="no-js">
+<html lang="{lang}" class="no-js">
 <head>
 <meta charset="utf-8">
 {OLD_JS}
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<script>try{{var q=new URLSearchParams(location.search).get('lang'),s=localStorage.getItem('ca_lang'),n=(navigator.language||'').slice(0,2).toLowerCase(),l=q||s||(n==='es'?'es':'en');if(l==='es'||l==='en'){{document.documentElement.lang=l;if(q)localStorage.setItem('ca_lang',q)}}}}catch(e){{}}</script>
+<script>try{{var u=document.documentElement.lang,q=new URLSearchParams(location.search).get('lang'),s=localStorage.getItem('ca_lang'),n=(navigator.language||'').slice(0,2).toLowerCase(),l=q||s||(u==='en'&&n==='es'?'es':u);if(l==='es'||l==='en'){{document.documentElement.lang=l;if(q)localStorage.setItem('ca_lang',q)}}}}catch(e){{}}</script>
 <title>{E(t)}</title>
 <meta name="description" content="{E(d)}">
-{'<meta name="robots" content="noindex">' if noindex else f'<link rel="canonical" href="{abs_url(path)}">'}
+{'<meta name="robots" content="noindex">' if noindex else alts}
 <meta name="theme-color" content="#14171b">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Contesta AI">
 <meta property="og:title" content="{E(t)}">
 <meta property="og:description" content="{E(d)}">
-<meta property="og:url" content="{abs_url(path)}">
-<meta property="og:image" content="{SITE}/assets/og-en.png">
-<meta property="og:locale" content="en_US">
-<meta property="og:locale:alternate" content="es_US">
+<meta property="og:url" content="{abs_url(me)}">
+<meta property="og:image" content="{SITE}/assets/og-{lang}.png">
+<meta property="og:locale" content="{loc}">
+<meta property="og:locale:alternate" content="{loc2}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{FAVICON}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -260,16 +279,18 @@ def nav(lang, alt_path, home_prefix):
     return ''
 
 def real_nav(home_prefix):
+    """home_prefix: '' on the home page (same-page anchors), otherwise the home URLs are used."""
+    hp = {'en': home_prefix and rel(url('en')), 'es': home_prefix and rel(url('es'))}
     links = ''
     for lang in ('en', 'es'):
         sfx = '-es' if lang == 'es' else ''
-        links += ''.join(f'<a data-l="{lang}" href="{home_prefix}#{a}{sfx}">{E(t)}</a>' for a, t in S[lang]['nav'])
+        links += ''.join(f'<a data-l="{lang}" href="{hp[lang]}#{a}{sfx}">{E(t)}</a>' for a, t in S[lang]['nav'])
     lb = '<span data-l="en">Español</span><span data-l="es">English</span>'
-    cta = f'<a class="btn sig" data-l="en" href="{home_prefix}#join">{S["en"]["cta"]}</a><a class="btn sig" data-l="es" href="{home_prefix}#join-es">{S["es"]["cta"]}</a>'
+    cta = f'<a class="btn sig" data-l="en" href="{hp["en"]}#join">{S["en"]["cta"]}</a><a class="btn sig" data-l="es" href="{hp["es"]}#join-es">{S["es"]["cta"]}</a>'
     return f'''<a class="skip" href="#top">Skip to content</a>
 <nav class="top" aria-label="Main">
  <div class="wrap">
-  <a class="brand" href="{rel('/')}">{MARK}Contesta AI</a>
+  <a class="brand" data-l="en" href="{rel(url('en'))}">{MARK}Contesta AI</a><a class="brand" data-l="es" href="{rel(url('es'))}">{MARK}Contesta AI</a>
   <div class="links">{links}</div>
   <button class="langlink langbtn" type="button" aria-label="Switch language / Cambiar idioma">{lb}</button>
   {cta}
@@ -310,16 +331,19 @@ def form_block(lang):
     pts = ''.join(f'<li>{CHECK}<span>{E(p)}</span></li>' for p in f['points'])
     trades = ''.join(f'<option>{E(t)}</option>' for t in f['trades'])
     langs = ''.join(f'<option>{E(t)}</option>' for t in f['langs'])
+    hows = ''.join(f'<label class="pill"><input type="radio" name="contact_pref" value="{v}"{" checked" if k == 0 else ""}><span>{E(t)}</span></label>' for k, (v, t) in enumerate(f['hows']))
     return f'''<section class="dark join" id="join"><div class="wrap">
  <div class="rv"><div class="kicker">{f['kicker']}</div><h2>{f['h2']}</h2><p class="lead">{f['lead']}</p><ul class="checks">{pts}</ul></div>
  <form id="lead" class="rv d1" novalidate>
   <div class="two"><label>{f['name']} *<input name="name" id="f-name" autocomplete="name" required></label><label>{f['biz']} *<input name="business" id="f-biz" autocomplete="organization" required></label></div>
-  <div class="two"><label>{f['phone']} *<input name="phone" id="f-phone" type="tel" autocomplete="tel" required></label><label>{f['email']}<input name="email" id="f-email" type="email" autocomplete="email"></label></div>
+  <fieldset class="how"><legend>{f['how']} *</legend>{hows}</fieldset>
+  <div class="two"><label><span>{f['phone']} <b class="req" data-for="phone">*</b></span><input name="phone" id="f-phone" type="tel" autocomplete="tel"></label><label><span>{f['email']} <b class="req" data-for="email">*</b></span><input name="email" id="f-email" type="email" autocomplete="email"></label></div>
   <div class="two"><label>{f['trade']}<select name="trade" id="f-trade"><option value="">{f['choose']}</option>{trades}</select></label><label>{f['state']}<input name="state" id="f-state" autocomplete="address-level1" placeholder="TX"></label></div>
   <label>{f['pref']}<select name="language" id="f-lang">{langs}</select></label>
   <label>{f['msg']}<textarea name="message" id="f-msg"></textarea></label>
   <input type="text" name="_honey" tabindex="-1" autocomplete="off" style="display:none" aria-hidden="true">
   <input type="text" name="website" tabindex="-1" autocomplete="off" style="display:none" aria-hidden="true">
+  <label class="consent"><input type="checkbox" name="consent" id="f-consent" value="yes" required><span>{f['consent']}</span></label>
   <button class="btn sig" type="submit">{f['send']} {ARROW}</button>
   <div class="ok" id="ok" role="status"></div>
   <p class="formnote">{f['note']} <a href="{rel(url(lang, 'privacy' if lang=='en' else 'privacidad'))}">{S[lang]['privacy']}</a></p>
@@ -381,7 +405,7 @@ def ld_service(lang, name, desc, path, audience=None):
     d = {"@context":"https://schema.org","@type":"Service","name":name,"serviceType":"AI phone receptionist / answering service","description":desc,
          "url":abs_url(path),"provider":{"@type":"Organization","name":"Contesta AI","url":SITE+"/"},"areaServed":{"@type":"Country","name":"United States"},
          "availableLanguage":["English","Spanish"],"inLanguage":lang,
-         "offers":{"@type":"Offer","price":"197","priceCurrency":"USD","description":("30-day free trial (or 150 minutes), no credit card. Then $197/month with 400 minutes; extra minutes $0.30." if lang=='en' else "Prueba gratis de 30 días (o 150 minutos), sin tarjeta. Luego $197/mes con 400 minutos; minuto extra $0.30."),
+         "offers":{"@type":"Offer","price":"197","priceCurrency":"USD","description":("30-day free trial (or 150 minutes), no credit card. Then $197/month with 400 minutes; extra minutes $0.30 only if approved." if lang=='en' else "Prueba gratis de 30 días (o 150 minutos), sin tarjeta. Luego $197/mes con 400 minutos; minuto extra $0.30 solo si se aprueba."),
                    "priceSpecification":{"@type":"UnitPriceSpecification","price":"197","priceCurrency":"USD","unitText":"MONTH"}}}
     if audience: d["audience"] = {"@type":"BusinessAudience","name":audience}
     return d
@@ -393,7 +417,7 @@ def ld_crumbs(lang, name, path):
         {"@type":"ListItem","position":2,"name":name,"item":abs_url(path)}]}
 
 def write(path, content, lang=None):
-    PARTS.setdefault(path, {})[lang] = content
+    PARTS.setdefault(to_en(path), {})[lang] = content
 
 def out_file(path, content):
     fp = os.path.join(ROOT, path.strip('/'), 'index.html') if path.endswith('/') else os.path.join(ROOT, path.strip('/'))
@@ -410,9 +434,10 @@ def assemble(path, home_prefix):
     en, es = PARTS[path]['en'], PARTS[path]['es']
     en = en.replace('<main id="main">', '<main data-l="en" id="top">', 1)
     es = es_ids(es.replace('<main id="main">', '<main data-l="es">', 1))
-    doc = real_head(path) + real_nav(home_prefix) + en + es + footer_html('en') + es_ids(footer_html('es'))
-    doc += f'<script src="{BASE}/assets/site.js?v={TODAY}" defer></script>\n</body>\n</html>\n'
-    out_file(path, doc)
+    body = real_nav(home_prefix) + en + es + footer_html('en') + es_ids(footer_html('es'))
+    body += f'<script src="{BASE}/assets/site.js?v={TODAY}" defer></script>\n</body>\n</html>\n'
+    out_file(path, real_head(path, lang='en') + body)
+    out_file(to_es(path), real_head(path, lang='es') + body)
 
 def redirect(old, new):
     target = BASE + new + '?lang=es'
@@ -575,8 +600,11 @@ def notfound():
 
 def extras():
     urls = [(url('en'), '1.0')] + [(url('en', i['slug']['en']), '0.9' if i.get('featured') else '0.7') for i in INDUSTRIES] + [(url('en', 'privacy'), '0.2')]
-    sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
-    sm += [f' <url><loc>{abs_url(p)}</loc><lastmod>{TODAY}</lastmod><priority>{pr}</priority></url>' for p, pr in urls]
+    sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">']
+    for p, pr in urls:
+        alt = ''.join(f'<xhtml:link rel="alternate" hreflang="{h}" href="{abs_url(q)}"/>' for h, q in (('en', p), ('es', to_es(p)), ('x-default', p)))
+        for q in (p, to_es(p)):
+            sm.append(f' <url><loc>{abs_url(q)}</loc><lastmod>{TODAY}</lastmod><priority>{pr}</priority>{alt}</url>')
     sm.append('</urlset>')
     open(os.path.join(ROOT, 'sitemap.xml'), 'w').write('\n'.join(sm) + '\n')
     open(os.path.join(ROOT, 'robots.txt'), 'w').write(f'User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n')
@@ -591,16 +619,13 @@ def assets():
 
 if __name__ == '__main__':
     assets()
+    shutil.rmtree(os.path.join(ROOT, 'es'), ignore_errors=True)
     for lang in ('en', 'es'):
         home(lang); privacy(lang)
         for i in INDUSTRIES: industry(lang, i)
     assemble(url('en'), '')
     assemble(url('en', 'privacy'), rel('/'))
     for i in INDUSTRIES: assemble(url('en', i['slug']['en']), rel('/'))
-    # old Spanish URLs keep working
-    shutil.rmtree(os.path.join(ROOT, 'es'), ignore_errors=True)
-    redirect(old_es(), url('en'))
-    redirect(old_es('privacidad'), url('en', 'privacy'))
-    for i in INDUSTRIES: redirect(old_es(i['slug']['es']), url('en', i['slug']['en']))
+    # Spanish pages live at their own stable URLs (/es/...), which are also the old Spanish URLs
     notfound(); extras()
     print('built', SITE)
