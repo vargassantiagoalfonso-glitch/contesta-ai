@@ -1,8 +1,8 @@
-// node automatizacion/tests/receptor.test.js
+// node automatizacion/tests/receptor.test.js            (SOLO='Formulario' ejecuta solo las pruebas cuyo nombre lo contiene)
 const assert = require('assert');
 const { make, retellCall } = require('./harness');
 const results = [];
-function test(name, fn) { try { fn(); results.push(['PASA', name]); } catch (e) { results.push(['FALLA', name + ' -> ' + e.message]); } }
+function test(name, fn) { if (!name.includes(process.env.SOLO || '')) return; try { fn(); results.push(['PASA', name]); } catch (e) { results.push(['FALLA', name + ' -> ' + e.message]); } }
 const A = 'agent_aaa', B = 'agent_bbb';
 const clients = (o = {}) => JSON.stringify(Object.assign({
   [A]: { name: 'Techos Uno', owner_email: 'dueno@techosuno.test', lang: 'es', tz: 'America/Chicago', open: 8, close: 17,
@@ -97,7 +97,11 @@ test('Alta: validarClientes detecta destino interno, email compartido, overage s
   const p = h.api.validarClientes().join('\n');
   ['X: owner_email es el correo interno', 'Y: comparte owner_email', 'Y: overage debe ser', 'Y: prueba sin trial_start',
    'Z: la clave debe ser el agent_id', 'Z: lang debe ser', 'Z: overage=true exige stripe_customer'].forEach(x => assert.ok(p.includes(x), 'falta: ' + x));
-  const ok = make({ CLIENTS: clients() }); assert.strictEqual(ok.api.validarClientes().length, 0);
+  const ok = make({ CLIENTS: clients(), ENTRADA_DIRECTA: 'form,stripe' }); assert.strictEqual(ok.api.validarClientes().length, 0);
+});
+test('Alta: ningún cliente se puede activar mientras las llamadas entren sin firma', () => {
+  assert.match(make({ CLIENTS: clients() }).api.validarClientes().join('|'), /^NO ACTIVAR[^|]*$/);
+  assert.strictEqual(make({ CLIENTS: '{}' }).api.validarClientes().length, 0);
 });
 test('Informe semanal: cada dueño recibe solo sus llamadas', () => {
   const h = make({ CLIENTS: clients() }, { now: T });

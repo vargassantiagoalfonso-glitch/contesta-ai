@@ -37,6 +37,7 @@ Web     ─ Turnstile + límites ┘   (rechaza)   (duplicados y reintentos)   (
 ```
 cd receptor && npm ci && npm test            # Worker en workerd + código real del Apps Script; nada sale a internet
 node automatizacion/tests/receptor.test.js   # lógica de negocio del Apps Script
+cd receptor && node --test test/llamadas-falsas.test.js   # solo llamadas inventadas y repetidas
 ```
 
 ### Entorno aislado
@@ -84,6 +85,33 @@ Cada paso se puede deshacer sin tocar los demás.
    - Stripe: destino → `https://…/stripe` con `checkout.session.completed`, `invoice.paid`, `invoice.payment_failed` y
      `customer.subscription.deleted`. Luego `ENTRADA_DIRECTA = no`.
 6. Ejecutar `instalarTareas()` para activar `vigilarReceptor` cada hora.
+
+## Impedir llamadas falsas antes de activar clientes
+
+Hoy `/exec?src=retell` acepta cualquier llamada que lleve un `agent_id` conocido, y ese identificador no es secreto. Con
+él, cualquiera puede inventar llamadas o repetir una cambiando su `call_id`. Mientras solo exista el agente de
+demostración, el daño son avisos y filas falsas en nuestra cuenta. Con un cliente dado de alta, los avisos falsos le
+llegarían a él y contarían en su consumo. `receptor/test/llamadas-falsas.test.js` lo reproduce en local y comprueba que
+el receptor lo rechaza.
+
+**Ningún cliente entra en `CLIENTS` hasta que todo esto se cumpla:**
+
+1. Receptor de producción desplegado, con autorización, y sus secretos puestos por una persona.
+2. Webhook del agente de Retell apuntando a `https://…/retell`, con autorización.
+3. Una llamada de prueba real llega una sola vez al correo y a Notion.
+4. `retell` fuera de `ENTRADA_DIRECTA`. Requiere publicar el Apps Script completo; la versión 5 del formulario no lo incluye.
+5. Contra la dirección antigua y contra `/retell`: una llamada inventada sin firma se rechaza y no deja fila ni correo.
+6. `validarClientes()` responde `OK`. Mientras el paso 4 no esté hecho, contesta `NO ACTIVAR`.
+7. `vigilarReceptor` activo: avisa si hay 5 o más rechazos en 24 horas.
+
+| Ataque | Qué lo impide |
+|---|---|
+| Llamada inventada con el `agent_id` | Firma `x-retell-signature` con una clave que solo tienen Retell y el receptor |
+| Cambiar número, cliente o `call_id` de una llamada real | La firma cubre el cuerpo exacto |
+| Repetir una llamada capturada | La firma caduca a los 5 minutos y cada `call_id` cuenta una vez |
+| Saltarse el receptor por la dirección antigua | `ENTRADA_DIRECTA` sin `retell` y sobre firmado de `puente.gs` |
+
+**Si se filtra la clave de Retell:** crear otra en Retell, cambiar `RETELL_WEBHOOK_KEY` y borrar la anterior.
 
 ## Vuelta atrás
 

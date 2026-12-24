@@ -1,7 +1,9 @@
 // Arnés de pruebas del receptor Apps Script en Node: simula Google (Mail, Properties, UrlFetch),
 // Notion (bases en memoria) y Stripe. No toca producción ni envía nada real.
 const fs = require('fs'), vm = require('vm'), path = require('path'), crypto = require('crypto');
-const SRC = ['receptor-apps-script.gs', 'puente.gs', 'formulario.gs'].map(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n');
+// CODIGO=publicacion-v5/Codigo.gs prueba el código preparado para publicar en lugar del actual.
+const SRC = [process.env.CODIGO || 'receptor-apps-script.gs', 'puente.gs', 'formulario.gs'].map(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n');
+const API = ['doPost', 'onRetell', 'onStripe', 'onLead', 'checkUsage_', 'revisarPruebas', 'validarClientes', 'metricasSemanales', 'informeSemanal', 'vigilarReceptor', 'registrarPago_', 'sinDatos_', 'DB'];
 
 function make(props = {}, opts = {}) {
   const store = Object.assign({ OPS_EMAIL: 'ops@contesta.test', NOTION_TOKEN: 'x', STRIPE_KEY: 'sk_test_x', COSTO_MIN: '0.13' }, props);
@@ -64,7 +66,7 @@ function make(props = {}, opts = {}) {
   class FakeDate extends RealDate { constructor(...a) { if (a.length) super(...a); else super(now.getTime()); } static now() { return now.getTime(); } }
   ctx.Date = FakeDate;
   vm.createContext(ctx);
-  vm.runInContext(SRC + '\n;this.__api={doPost,onRetell,onStripe,onLead,checkUsage_,revisarPruebas,validarClientes,metricasSemanales,informeSemanal,vigilarReceptor,registrarPago_,sinDatos_,DB};', ctx);
+  vm.runInContext(SRC + '\n;this.__api={' + API.map(n => `get ${n}(){return ${n}}`).join() + '};', ctx);
   return { api: ctx.__api, mails, stripeCalls, db, store, setNow: d => { now = new Date(d); } };
 }
 

@@ -285,6 +285,8 @@ function validarClientes() {
     if (c.trial && !/^\d{4}-\d{2}-\d{2}$/.test(c.trial_start || '')) problemas.push(n + ': prueba sin trial_start (AAAA-MM-DD)');
     if (!c.trial && !(c.period_day >= 1 && c.period_day <= 28)) problemas.push(n + ': period_day 1-28 = día de renovación en Stripe');
   });
+  // Con la entrada directa abierta, quien conozca un agent_id puede inventar llamadas a nombre de ese cliente.
+  if (Object.keys(clients).length && prop('ENTRADA_DIRECTA', 'form,retell,stripe').split(',').indexOf('retell') >= 0) problemas.push('NO ACTIVAR: las llamadas aún entran sin firma. Pasar Retell al receptor verificado y quitar "retell" de ENTRADA_DIRECTA (receptor/README.md)');
   Logger.log(problemas.length ? problemas.join('\n') : 'OK: ' + Object.keys(clients).length + ' cliente(s) listos');
   return problemas;
 }
