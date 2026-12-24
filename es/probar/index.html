@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es" class="no-js">
+<head>
+<meta charset="utf-8">
+<script>if(location.hostname.endsWith('github.io'))location.replace('https://contesta-ai.pages.dev'+location.pathname.replace(/^\/contesta-ai/,'')+location.search+location.hash)</script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>try{var u=document.documentElement.lang,q=new URLSearchParams(location.search).get('lang'),s=localStorage.getItem('ca_lang'),n=(navigator.language||'').slice(0,2).toLowerCase(),l=q||s||(u==='en'&&n==='es'?'es':u);if(l==='es'||l==='en'){document.documentElement.lang=l;if(q)localStorage.setItem('ca_lang',q)}}catch(e){}</script>
+<title>Escuche a Contesta AI contestar una llamada</title>
+<meta name="description" content="Escuche una llamada de ejemplo de su oficio, haga cuentas con sus números y vea si le sirve.">
+<meta name="theme-color" content="#14171b">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Contesta AI">
+<meta property="og:title" content="Escuche a Contesta AI contestar una llamada">
+<meta property="og:description" content="Escuche una llamada de ejemplo de su oficio, haga cuentas con sus números y vea si le sirve.">
+<meta property="og:url" content="https://contesta-ai.pages.dev/es/probar/">
+<meta property="og:image" content="https://contesta-ai.pages.dev/assets/og-es.png">
+<meta property="og:locale" content="es_US">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314171b'/%3E%3Cg fill='%23ff4f1f'%3E%3Crect x='14' y='26' width='6' height='12' rx='3'/%3E%3Crect x='24' y='18' width='6' height='28' rx='3'/%3E%3Crect x='34' y='22' width='6' height='20' rx='3'/%3E%3Crect x='44' y='28' width='6' height='8' rx='3'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/site.css?v=2026-12-24">
+<script type="application/json" id="pagemeta">{"en": {"t": "Hear Contesta AI answer a call", "d": "Listen to a sample call for your trade, run your own numbers and see if it fits.", "u": "/try/"}, "es": {"t": "Escuche a Contesta AI contestar una llamada", "d": "Escuche una llamada de ejemplo de su oficio, haga cuentas con sus números y vea si le sirve.", "u": "/es/probar/"}}</script>
+<link rel="stylesheet" href="/assets/try/funnel.css?v=2026-12-24">
+</head>
+<body>
+<a class="skip" href="#top">Skip to content</a>
+<nav class="top" aria-label="Main"><div class="wrap">
+ <a class="brand" href="/try/" data-l="en"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Contesta AI</a><a class="brand" href="/es/probar/" data-l="es"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Contesta AI</a>
+ <button class="langlink langbtn" type="button" aria-label="Switch language / Cambiar idioma"><span data-l="en">Español</span><span data-l="es">English</span></button>
+ <a class="btn sig" data-l="en" href="/try/#fit">See if it fits</a><a class="btn sig" data-l="es" href="/es/probar/#fit">Ver si me sirve</a>
+</div></nav>
+<main id="top">
+<section class="hero try"><div class="wrap">
+ <div><h1><span data-l="en">Hear it answer.<br><span style="color:#80858d">Then decide.</span></span><span data-l="es">Escúchela contestar.<br><span style="color:#80858d">Después decida.</span></span></h1><p class='lead' data-l="en">Pick your trade and the caller&#x27;s language. In a minute and a half you&#x27;ll know how it would treat your customers.</p><p class='lead' data-l="es">Elija su oficio y el idioma del cliente. En minuto y medio sabrá cómo trataría a sus clientes.</p>
+  <div id="picker"></div><div class="disclose"><p class='fnote' data-l="en">A scripted example read by synthetic voices, with a fictional business and caller. It is not a recording of a customer, and your receptionist&#x27;s voice may sound different.</p><p class='fnote' data-l="es">Es un ejemplo con guion, leído por voces sintéticas, con un negocio y un cliente ficticios. No es la grabación de un cliente, y la voz de su recepcionista puede sonar distinta.</p></div><noscript><p>This page needs JavaScript to play the sample call. Esta página necesita JavaScript para reproducir la llamada de ejemplo.</p></noscript></div>
+ <div class="stage"><div class="device" id="player"></div></div>
+</div></section>
+<section class="stone"><div class="wrap two-col">
+ <div><h2><span data-l="en">You get the job, not a voicemail.</span><span data-l="es">Le llega el trabajo, no un mensaje de voz.</span></h2><div id="callmail"></div></div>
+ <div class="can"><div><h3><span data-l="en">What it does today</span><span data-l="es">Lo que hace hoy</span></h3><ul data-l="en"><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff4f1f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Answers in English or Spanish and switches mid-call</span></li><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff4f1f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Reads phone numbers back before saving them</span></li><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff4f1f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Marks what can&#x27;t wait as urgent</span></li><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff4f1f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Takes the appointment request; your office confirms the time</span></li><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff4f1f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Says it&#x27;s an AI when someone asks</span></li></ul><ul data-l="es"><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff4f1f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Contesta en inglés o español y cambia a mitad de llamada</span></li><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff4f1f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Repite los teléfonos antes de guardarlos</span></li><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff4f1f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Marca como urgente lo que no puede esperar</span></li><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff4f1f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Toma la solicitud de cita; su oficina confirma la hora</span></li><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff4f1f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Dice que es una inteligencia artificial si le preguntan</span></li></ul></div><div><h3><span data-l="en">What it doesn&#x27;t do today</span><span data-l="es">Lo que hoy no hace</span></h3><ul data-l="en"><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5a5f68" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg><span>Transfer a live call to you</span></li><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5a5f68" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg><span>Book on your calendar</span></li><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5a5f68" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg><span>Send summaries by text message</span></li><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5a5f68" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg><span>Give prices (on purpose)</span></li></ul><ul data-l="es"><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5a5f68" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg><span>Pasarle una llamada en vivo</span></li><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5a5f68" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg><span>Agendar en su calendario</span></li><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5a5f68" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg><span>Mandar resúmenes por mensaje de texto</span></li><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5a5f68" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg><span>Dar precios (a propósito)</span></li></ul></div>
+  <div><a class="btn sig" data-l="en" href="#fit">See if it fits</a><a class="btn sig" data-l="es" href="#fit">Ver si me sirve</a></div></div>
+</div></section>
+<section id="roi"><div class="wrap">
+ <div class="head2"><h2><span data-l="en">Does it pay for itself?<br><span style="color:#80858d">Use your own numbers.</span></span><span data-l="es">¿Se paga sola?<br><span style="color:#80858d">Use sus propios números.</span></span></h2><p class='lead' data-l="en">Move whatever doesn&#x27;t look right. If it isn&#x27;t worth it, it says so.</p><p class='lead' data-l="es">Mueva lo que no le cuadre. Si no le conviene, se lo dice.</p></div>
+ <div class="calc" id="estimate"></div>
+</div></section>
+<section class="stone" id="fit"><div class="wrap"><div class="fbox"><h2><span data-l="en">See if it fits your business.</span><span data-l="es">Vea si le sirve a su negocio.</span></h2><div id="signup" data-en="/my-trial/" data-es="/es/mi-prueba/"></div></div></div></section>
+</main>
+<footer><div class="wrap"><div class="legal" style="border:0;padding:0"><span><span data-l="en">© 2026 Contesta AI. Fictional business names appear in demos only.</span><span data-l="es">© 2026 Contesta AI. Los nombres de negocios en las demos son ficticios.</span></span><a data-l="en" href="/privacy/">Privacy</a><a data-l="es" href="/es/privacidad/">Privacidad</a></div></div></footer>
+<div class="stagebar" role="note"><span data-l="en">Test page. Nothing is sent, charged or activated.</span><span data-l="es">Página de prueba. No se envía, cobra ni activa nada.</span></div>
+<script src="/assets/site.js?v=2026-12-24" defer></script>
+<script src="/assets/try/core.js?v=2026-12-24" defer></script>
+<script src="/assets/try/text.js?v=2026-12-24" defer></script>
+<script src="/assets/try/calls.js?v=2026-12-24" defer></script>
+<script src="/assets/try/app.js?v=2026-12-24" defer></script>
+</body>
+</html>
