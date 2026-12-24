@@ -26,6 +26,7 @@
 ## Pages
 - [Home]({SITE}/)
 {IND}
+{GUIDES}
 - [Privacy]({SITE}/privacy/)
 
 ## Contact

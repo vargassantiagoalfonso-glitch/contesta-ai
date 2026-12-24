@@ -238,6 +238,33 @@ form .btn{width:100%}
 .prose{max-width:760px}
 .prose h2{font-size:28px;margin-top:1.6em}
 .prose p,.prose li{color:var(--ink2)}
+.more{margin:22px 0 0;font-weight:600}
+.more a{text-underline-offset:4px}
+
+/* guides */
+.guide h1{font-size:clamp(36px,4.6vw,60px)}
+.guide .by{font-size:14px;color:var(--mute)}
+.guide .prose{max-width:860px}
+.guide .prose li{margin-bottom:.5em;max-width:64ch}
+.guide .tablewrap{margin:22px 0 0}
+.guide blockquote{margin:0 0 1em;padding:18px 22px;background:var(--stone);border-radius:14px}
+.guide blockquote p{margin:0}
+.guide code{font:600 15px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--stone);border-radius:6px;padding:3px 7px;overflow-wrap:anywhere}
+.guide code.dial{user-select:all;-webkit-user-select:all}
+.numbox{display:grid;gap:8px;max-width:340px;font-weight:600;font-size:15px;margin:20px 0 4px}
+.numbox input{font:500 18px var(--body);padding:13px 14px;border-radius:10px;border:1.5px solid #8b9099;background:#fff;color:var(--ink);width:100%}
+footer ul.gap{margin-bottom:22px}
+@media(max-width:640px){
+  .guide table{min-width:0;display:block}
+  .guide thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .guide tbody,.guide tr,.guide tbody th,.guide td{display:block;width:auto}
+  .guide tr{padding:16px 18px;border-bottom:1px solid var(--line)}
+  .guide tr:last-child{border-bottom:0}
+  .guide tbody th,.guide td{padding:0;border:0}
+  .guide tbody th{font-size:17px;margin-bottom:6px;color:var(--ink)}
+  .guide td{margin-top:8px}
+  .guide td:before{content:attr(data-th);display:block;font-size:13px;color:var(--mute)}
+}
 
 footer{background:var(--slate);color:#9aa0aa;padding:56px 0 34px;font-size:14px}
 footer .cols{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr));gap:30px;margin-bottom:34px}

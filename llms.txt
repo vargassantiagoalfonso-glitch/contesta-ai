@@ -32,6 +32,8 @@
 - [Electrical / Electricistas](https://contesta-ai.pages.dev/electrical/): Answers electrical service calls in English and Spanish, flags burning smells and sparking outlets as urgent and captures every job request. Request a trial.
 - [Cleaning services / Servicios de limpieza](https://contesta-ai.pages.dev/cleaning/): Turn cleaning inquiries into estimates. Answers in English and Spanish, notes home size, service and frequency, and takes the visit request. Request a trial.
 - [Auto repair shops / Talleres mecánicos](https://contesta-ai.pages.dev/auto-repair/): Keep your techs on cars, not phones. Answers calls in English and Spanish, notes the vehicle and symptoms and takes the drop-off request. Request a trial.
+- [How to forward only the calls you can't answer / Cómo desviar solo las llamadas que no alcanza a contestar](https://contesta-ai.pages.dev/forward-missed-calls/): Codes to forward only the calls you miss on Verizon, T-Mobile and AT&T, how to test them, how to turn them off, and what to do if voicemail picks up first.
+- [What does a bilingual answering service cost? / ¿Cuánto cuesta una recepcionista bilingüe?](https://contesta-ai.pages.dev/bilingual-answering-service-cost/): Published December 2026 prices for answering calls in English and Spanish: hiring, live services and AI, with the same 100-call month worked out for each.
 - [Privacy](https://contesta-ai.pages.dev/privacy/)
 
 ## Contact

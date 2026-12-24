@@ -49,6 +49,13 @@ const fixHash = () => {
 };
 addEventListener('load', fixHash); addEventListener('hashchange', fixHash);
 
+/* forwarding guide: put the visitor's number into the dial codes (stays in the page, nothing is sent) */
+document.querySelectorAll('.fwdnum').forEach(inp => inp.addEventListener('input', () => {
+  const digits = inp.value.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, ''), n = digits.length === 10 ? digits : '';
+  document.querySelectorAll('.fwdnum').forEach(o => { if (o !== inp) o.value = inp.value });
+  document.querySelectorAll('.dial').forEach(c => { c.textContent = n ? c.dataset.code.replace(/N[UÚ]MERO|NUMBER/, n) : c.dataset.code });
+}));
+
 /* reveal */
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target) } }), {threshold:.15, rootMargin:'0px 0px -6% 0px'});
 document.querySelectorAll('.rv,[data-seq]').forEach(e => io.observe(e));

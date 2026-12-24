@@ -2,6 +2,7 @@
 """Builds the static Contesta AI site into the repo root. Run: python3 src/build.py"""
 import json, os, shutil, html, datetime
 from content import INDUSTRIES, HOME_DEMO
+from guides import GUIDES
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'src')
@@ -14,7 +15,7 @@ EMAIL = "contestaia.oficial@gmail.com"
 E = html.escape
 IND = {i['key']: i for i in INDUSTRIES}
 
-SLUG_EN = {'privacidad':'privacy', **{i['slug']['es']: i['slug']['en'] for i in INDUSTRIES}}
+SLUG_EN = {'privacidad':'privacy', **{i['slug']['es']: i['slug']['en'] for i in INDUSTRIES + GUIDES}}
 SLUG_ES = {v: k for k, v in SLUG_EN.items()}
 def url(lang, slug=''):
     """Each page has a stable URL per language (/roofing/ and /es/techos/). Both serve the same
@@ -65,7 +66,7 @@ S = {
   demo_line='Simulated call with a fictional business. Real calls use your business name, services and hours.',
   demo_sub='Contesta AI · answering', lang_label='Language',
   footer_tag='Bilingual AI receptionist for local businesses in the U.S.',
-  f_product='Product', f_ind='Industries', f_co='Company', privacy='Privacy', contact='Contact',
+  f_product='Product', f_ind='Industries', f_guides='Guides', f_co='Company', privacy='Privacy', contact='Contact',
   rights='Contesta AI. Fictional business names appear in demos only.',
 ),
 'es': dict(
@@ -75,7 +76,7 @@ S = {
   demo_line='Llamada simulada con un negocio ficticio. Las llamadas reales usan el nombre, servicios y horario de su negocio.',
   demo_sub='Contesta AI · contestando', lang_label='Idioma',
   footer_tag='Recepcionista con IA bilingüe para negocios locales en EE. UU.',
-  f_product='Producto', f_ind='Industrias', f_co='Empresa', privacy='Privacidad', contact='Contacto',
+  f_product='Producto', f_ind='Industrias', f_guides='Guías', f_co='Empresa', privacy='Privacidad', contact='Contacto',
   rights='Contesta AI. Los nombres de negocios en las demos son ficticios.',
 )}
 
@@ -154,6 +155,7 @@ HOME = {
   cmp_k='Compare', cmp_h=['Contesta AI vs.','the usual options.'],
   cmp_cols=['','Contesta AI','In-house receptionist','Human answering service','Voicemail'],
   cmp_rows=[('Monthly cost','$197 with 400 minutes','About $3,170 full-time (U.S. median wage)','Often $300+ for about 30 calls','$0'),('Hours','Built for 24/7','Business hours','24/7','24/7'),('Spanish','Included, automatic','Only if you hire bilingual','Often an extra charge','Caller decides'),('Several calls at once','Yes','No','Yes','No'),('Captures job details','Yes, every call','Yes','Yes','Only if the caller leaves them'),('Contract','Month to month','Employment','Varies','None')],
+  cmp_more='See the full price comparison of bilingual answering services',
   cmp_src='Sources: U.S. Bureau of Labor Statistics, receptionist median pay of $18.27/hour (May 2025), times 173 hours. Smith.ai published human receptionist plans (from about $300/month for 30 calls; Spanish line extra). Prices change; check each provider.',
   roi_k='Estimate', roi_h=['What are missed calls','costing you?'], roi_lead='Move the sliders with your own numbers. This is a simple estimate from your inputs, not a promise of results.',
   roi_miss='Calls you miss per week', roi_rate='Missed calls that would become a job', roi_val='Average job value',
@@ -178,6 +180,7 @@ HOME = {
   cmp_k='Compara', cmp_h=['Contesta AI frente a','las opciones de siempre.'],
   cmp_cols=['','Contesta AI','Recepcionista en planta','Servicio de contestador humano','Buzón de voz'],
   cmp_rows=[('Costo mensual','$197 con 400 minutos','Unos $3,170 a tiempo completo (salario medio en EE. UU.)','Con frecuencia $300+ por unas 30 llamadas','$0'),('Horario','Diseñada para 24/7','Horario de oficina','24/7','24/7'),('Español','Incluido, automático','Solo si contrata a alguien bilingüe','Muchas veces con cargo extra','El cliente decide'),('Varias llamadas a la vez','Sí','No','Sí','No'),('Toma los datos del trabajo','Sí, en cada llamada','Sí','Sí','Solo si el cliente los deja'),('Contrato','Mes a mes','Laboral','Varía','Ninguno')],
+  cmp_more='Vea la comparación completa de precios de recepcionistas bilingües',
   cmp_src='Fuentes: Oficina de Estadísticas Laborales de EE. UU. (BLS), salario medio de recepcionistas de $18.27/hora (mayo de 2025), por 173 horas. Planes publicados de recepcionistas humanos de Smith.ai (desde unos $300/mes por 30 llamadas; línea en español con cargo extra). Los precios cambian; consulte a cada proveedor.',
   roi_k='Calcula', roi_h=['¿Cuánto le cuestan','las llamadas perdidas?'], roi_lead='Mueva los controles con sus propios números. Es un cálculo simple con sus datos, no una promesa de resultados.',
   roi_miss='Llamadas que pierde por semana', roi_rate='Llamadas perdidas que serían un trabajo', roi_val='Valor promedio de un trabajo',
@@ -218,10 +221,10 @@ ALL_BIZ = {
 PAGE_IND = {
 'en': dict(home='Home', kick='For {n}', calls_k='The calls it handles', calls_h='It knows what matters in your calls.', intake_h='What it writes down on every call',
   sample_k='Sample call', sample_h='Read a full call.', sample_note='Fictional business. The office confirms appointment times by text.', price_h='One plan for every trade.', price_link='See pricing details',
-  others='Other industries', faq_h='Questions from {n}'),
+  guide='How to forward only the calls you miss, carrier by carrier', others='Other industries', faq_h='Questions from {n}'),
 'es': dict(home='Inicio', kick='Para {n}', calls_k='Las llamadas que atiende', calls_h='Sabe qué importa en sus llamadas.', intake_h='Lo que anota en cada llamada',
   sample_k='Llamada de ejemplo', sample_h='Lea una llamada completa.', sample_note='Negocio ficticio. La oficina confirma la hora de las citas por mensaje.', price_h='Un solo plan para todos los oficios.', price_link='Ver detalles del precio',
-  others='Otras industrias', faq_h='Preguntas de {n}'),
+  guide='Cómo desviar solo las llamadas que no contesta, compañía por compañía', others='Otras industrias', faq_h='Preguntas de {n}'),
 }
 KICK_NAME = {'en':{'roofing':'roofers','plumbing':'plumbers','hvac':'HVAC companies','contractors':'Hispanic-owned contractors','electrical':'electricians','cleaning':'cleaning companies','auto-repair':'auto repair shops'},
              'es':{'roofing':'techadores','plumbing':'plomeros','hvac':'empresas de aire acondicionado','contractors':'contratistas hispanos','electrical':'electricistas','cleaning':'empresas de limpieza','auto-repair':'talleres mecánicos'}}
@@ -386,13 +389,14 @@ def footer_html(lang):
     pre = rel(url(lang))
     prod = ''.join(f'<li><a href="{pre}#{a}">{E(t)}</a></li>' for a, t in s['nav'])
     inds = ''.join(f'<li><a href="{rel(url(lang, i["slug"][lang]))}">{E(i["name"][lang])}</a></li>' for i in INDUSTRIES)
+    guides = ''.join(f'<li><a href="{rel(url(lang, g["slug"][lang]))}">{E(g["name"][lang])}</a></li>' for g in GUIDES)
     alt = url('es' if lang == 'en' else 'en')
     return f'''<footer data-l="{lang}"><div class="wrap">
  <div class="cols">
   <div><a class="brand" href="{pre}">{MARK}Contesta AI</a><p>{s['footer_tag']}</p></div>
   <div><b>{s['f_product']}</b><ul>{prod}</ul></div>
   <div><b>{s['f_ind']}</b><ul>{inds}</ul></div>
-  <div><b>{s['f_co']}</b><ul><li><a href="mailto:{EMAIL}">{s['contact']}</a></li><li><a href="{rel(url(lang, 'privacy' if lang=='en' else 'privacidad'))}">{s['privacy']}</a></li><li><button type="button" class="langbtn flink">{s['other']}</button></li></ul></div>
+  <div><b>{s['f_guides']}</b><ul class="gap">{guides}</ul><b>{s['f_co']}</b><ul><li><a href="mailto:{EMAIL}">{s['contact']}</a></li><li><a href="{rel(url(lang, 'privacy' if lang=='en' else 'privacidad'))}">{s['privacy']}</a></li><li><button type="button" class="langbtn flink">{s['other']}</button></li></ul></div>
  </div>
  <div class="legal"><span>© {datetime.date.today().year} {s['rights']}</span><a href="mailto:{EMAIL}">{EMAIL}</a></div>
 </div></footer>
@@ -499,6 +503,7 @@ def home(lang):
  <div class="rv" style="margin-bottom:40px"><div class="kicker">{h['cmp_k']}</div><h2>{h['cmp_h'][0]}<br><span style="color:#80858d">{h['cmp_h'][1]}</span></h2></div>
  <div class="tablewrap rv"><table><thead><tr>{cols}</tr></thead><tbody>{rows}</tbody></table></div>
  <p class="src">{h['cmp_src']} <a href="https://www.bls.gov/ooh/office-and-administrative-support/receptionists.htm" rel="nofollow noopener" target="_blank">BLS</a> · <a href="https://smith.ai/pricing" rel="nofollow noopener" target="_blank">Smith.ai</a></p>
+ <p class="more"><a href="{guide_url(lang, 'cost')}">{h['cmp_more']} →</a></p>
 </div></section>
 <section id="roi"><div class="wrap">
  <div class="head2 rv"><div><div class="kicker">{h['roi_k']}</div><h2>{h['roi_h'][0]}<br><span style="color:#80858d">{h['roi_h'][1]}</span></h2></div><p class="lead">{h['roi_lead']}</p></div>
@@ -557,7 +562,7 @@ def industry(lang, ind):
  <div class="script rv d1" aria-label="{E(s0['biz'])}">{script}</div>
 </div></section>
 {faq_block(lang, faqs, PAGE_IND[lang]['faq_h'].format(n=kn), E(pi['faq_h'].format(n=kn)), HOME[lang]['faq_lead'])}
-<section><div class="wrap"><div class="kicker rv">{pi['others']}</div><div class="inds rv">{others}</div></div></section>
+<section><div class="wrap"><div class="kicker rv">{pi['others']}</div><div class="inds rv">{others}</div><p class="more"><a href="{guide_url(lang, 'forward')}">{pi['guide']} →</a></p></div></section>
 {form_block(lang)}
 </main>
 '''
@@ -591,6 +596,38 @@ def privacy(lang):
     out += footer(lang)
     write(path, out, lang)
 
+GUIDE_UI = {'en': {'k': 'Guide', 'by': 'Written by Contesta AI. Checked on December 24, 2026.'},
+            'es': {'k': 'Guía', 'by': 'Escrita por Contesta AI. Revisada el 24 de diciembre de 2026.'}}
+def guide_url(lang, key):
+    return rel(url(lang, next(g for g in GUIDES if g['key'] == key)['slug'][lang]))
+def label_cells(h):
+    """Copies each column title into its cells (data-th) so tables can stack on phones."""
+    def table(m):
+        t = m.group(0); cols = re.findall(r'<th scope="col">(.*?)</th>', t)
+        def row(r):
+            k = iter(cols[1:])
+            return re.sub(r'<td>', lambda _: f'<td data-th="{next(k)}">', r.group(0))
+        return re.sub(r'<tr><th scope="row">.*?</tr>', row, t, flags=re.S)
+    return re.sub(r'<table>.*?</table>', table, h, flags=re.S)
+def guide(lang, g):
+    path = url(lang, g['slug'][lang]); other = 'es' if lang == 'en' else 'en'; alt = url(other, g['slug'][other])
+    home_prefix = rel(url(lang)); ui = GUIDE_UI[lang]
+    other_key = next(x['key'] for x in GUIDES if x['key'] != g['key'])
+    body = g['body'][lang].replace('{join}', '#join').replace('{other}', guide_url(lang, other_key))
+    body = label_cells(body)
+    article = {"@context":"https://schema.org","@type":"Article","headline":g['h1'][lang],"description":g['desc'][lang],"inLanguage":lang,
+               "datePublished":g['checked'],"dateModified":g['checked'],"mainEntityOfPage":abs_url(path),"image":f"{SITE}/assets/og-{lang}.png",
+               "author":{"@type":"Organization","name":"Contesta AI","url":SITE+"/"},
+               "publisher":{"@type":"Organization","name":"Contesta AI","logo":{"@type":"ImageObject","url":SITE+"/assets/logo.png"}}}
+    out = head(lang, g['title'][lang], g['desc'][lang], path, alt, [article, ld_crumbs(lang, g['name'][lang], path)]) + nav(lang, alt, home_prefix)
+    out += f'''<main id="main"><section class="hero guide"><div class="wrap" style="display:block"><article class="prose">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="{home_prefix}">{PAGE_IND[lang]['home']}</a><span>/</span><span>{E(g['name'][lang])}</span></nav>
+<div class="kicker">{ui['k']}</div><h1>{E(g['h1'][lang])}</h1><p class="lead">{E(g['lead'][lang])}</p><p class="by">{ui['by']}</p>
+{body}</article></div></section>
+{form_block(lang)}</main>
+'''
+    write(path, out + footer(lang), lang)
+
 def notfound():
     META['/404.html'] = {'en': ('Page not found | Contesta AI', 'This page does not exist.'), 'es': ('Página no encontrada | Contesta AI', 'Esta página no existe.')}
     body = lambda l: (f'<main data-l="{l}"' + (' id="top"' if l == 'en' else '') + '><section class="hero"><div class="wrap" style="display:block"><div class="kicker">404</div>'
@@ -601,7 +638,7 @@ def notfound():
     open(os.path.join(ROOT, '404.html'), 'w', encoding='utf-8').write(doc)
 
 def extras():
-    urls = [(url('en'), '1.0')] + [(url('en', i['slug']['en']), '0.9' if i.get('featured') else '0.7') for i in INDUSTRIES] + [(url('en', 'privacy'), '0.2')]
+    urls = [(url('en'), '1.0')] + [(url('en', i['slug']['en']), '0.9' if i.get('featured') else '0.7') for i in INDUSTRIES] + [(url('en', g['slug']['en']), '0.8') for g in GUIDES] + [(url('en', 'privacy'), '0.2')]
     sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">']
     for p, pr in urls:
         alt = ''.join(f'<xhtml:link rel="alternate" hreflang="{h}" href="{abs_url(q)}"/>' for h, q in (('en', p), ('es', to_es(p)), ('x-default', p)))
@@ -611,7 +648,8 @@ def extras():
     open(os.path.join(ROOT, 'sitemap.xml'), 'w').write('\n'.join(sm) + '\n')
     open(os.path.join(ROOT, 'robots.txt'), 'w').write(f'User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n')
     ind_lines = '\n'.join(f'- [{i["name"]["en"]} / {i["name"]["es"]}]({abs_url(url("en", i["slug"]["en"]))}): {i["desc"]["en"]}' for i in INDUSTRIES)
-    llms = open(os.path.join(SRC, 'llms.tpl.md')).read().format(SITE=SITE, EMAIL=EMAIL, IND=ind_lines)
+    guide_lines = '\n'.join(f'- [{g["h1"]["en"]} / {g["h1"]["es"]}]({abs_url(url("en", g["slug"]["en"]))}): {g["desc"]["en"]}' for g in GUIDES)
+    llms = open(os.path.join(SRC, 'llms.tpl.md')).read().format(SITE=SITE, EMAIL=EMAIL, IND=ind_lines, GUIDES=guide_lines)
     open(os.path.join(ROOT, 'llms.txt'), 'w').write(llms)
 
 def assets():
@@ -625,9 +663,10 @@ if __name__ == '__main__':
     for lang in ('en', 'es'):
         home(lang); privacy(lang)
         for i in INDUSTRIES: industry(lang, i)
+        for g in GUIDES: guide(lang, g)
     assemble(url('en'), '')
     assemble(url('en', 'privacy'), rel('/'))
-    for i in INDUSTRIES: assemble(url('en', i['slug']['en']), rel('/'))
+    for i in INDUSTRIES + GUIDES: assemble(url('en', i['slug']['en']), rel('/'))
     # Spanish pages live at their own stable URLs (/es/...), which are also the old Spanish URLs
     notfound(); extras()
     print('built', SITE)
