@@ -48,7 +48,7 @@ if (player) {
     ui.range = h('input', { type: 'range', min: 0, max: call.seconds, step: .1, 'aria-label': T.seek, oninput: e => go(+e.target.value) }); ui.range.value = 0;
     ui.play = h('button', { type: 'button', class: 'btn sig playbtn', onclick: toggle });
     ui.err = h('p', { class: 'fnote', role: 'status' });
-    player.replaceChildren(h('div', { class: 'dhead' }, h('span', { class: 'avatar mark', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i')), h('div', { class: 'dmeta' }, h('b', {}, call.biz), h('span', {}, T.callers[call.caller])), h('span', { class: 'timer' }, ui.time)),
+    player.replaceChildren(h('div', { class: 'dhead' }, h('span', { class: 'avatar mark', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i')), h('div', { class: 'dmeta' }, h('b', {}, call.biz), h('span', {}, call.lines.find(l => l.who !== 'a').lang === call.caller ? T.callers[call.caller] : T.switches)), h('span', { class: 'timer' }, ui.time)),
       ui.wave, ui.log, ui.range, ui.play, ui.err);
     tick(true); label();
   };

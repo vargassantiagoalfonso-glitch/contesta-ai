@@ -3,7 +3,7 @@ var FunnelText = {
 en: {
   loc: 'en-US',
   trades: { roofing: 'Roofing', plumbing: 'Plumbing', hvac: 'Heating and cooling', remodeling: 'Remodeling and painting' },
-  callers: { en: 'Caller speaks English', es: 'Caller speaks Spanish' },
+  callers: { en: 'Caller speaks English', es: 'Caller speaks Spanish' }, switches: 'Starts in English, switches to Spanish',
   play: 'Play the call', pause: 'Pause', again: 'Play again', of: 'of', seek: 'Position in the call', caller: 'Caller', langNow: 'Speaking', L: { en: 'English', es: 'Spanish' },
   tested: 'Our voice agent has been tested with this trade, using synthetic callers and a fictional roofing company.',
   untested: 'This shows how it would be set up for your trade. We test yours with you before it answers a real call.',
@@ -73,7 +73,7 @@ en: {
 es: {
   loc: 'es-US',
   trades: { roofing: 'Techos', plumbing: 'Plomería', hvac: 'Aire y calefacción', remodeling: 'Remodelación y pintura' },
-  callers: { en: 'El cliente habla inglés', es: 'El cliente habla español' },
+  callers: { en: 'El cliente habla inglés', es: 'El cliente habla español' }, switches: 'Empieza en inglés y cambia a español',
   play: 'Escuchar la llamada', pause: 'Pausar', again: 'Escuchar otra vez', of: 'de', seek: 'Posición en la llamada', caller: 'Cliente', langNow: 'Hablando', L: { en: 'Inglés', es: 'Español' },
   tested: 'Nuestro agente de voz se probó con este oficio, con clientes sintéticos y una empresa de techos ficticia.',
   untested: 'Así quedaría configurada para su oficio. La suya la probamos con usted antes de que conteste una llamada real.',
