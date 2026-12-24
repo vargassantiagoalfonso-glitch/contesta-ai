@@ -1,9 +1,9 @@
 # Contesta AI
 
-> Contesta AI is a bilingual (English/Spanish) AI voice receptionist for U.S. local businesses. It has dedicated pages for roofers, plumbers, HVAC companies and Hispanic-owned contractors, and also serves electricians, cleaning companies, auto shops, salons and barbershops, law and immigration offices, real estate and property management, landscaping and pest control, moving companies, restaurants and catering, and tax, insurance and notary offices. It answers calls 24/7, detects the caller's language from the first words, switches language mid-call, understands Spanglish, flags urgent calls and captures job details and appointment requests. The website is available in English (e.g. /roofing/) and Spanish (e.g. /es/techos/); every page has a language switch at the top.
+> Contesta AI is a bilingual (English/Spanish) AI voice receptionist for U.S. local businesses. It has dedicated pages for roofers, plumbers, HVAC companies and Hispanic-owned contractors, and also serves electricians, cleaning companies, auto shops, salons and barbershops, law and immigration offices, real estate and property management, landscaping and pest control, moving companies, restaurants and catering, and tax, insurance and notary offices. It is built to answer calls 24/7, detects the caller's language from the first words, switches language mid-call, understands Spanglish, flags urgent calls and captures job details and appointment requests. The website is available in English (e.g. /roofing/) and Spanish (e.g. /es/techos/); every page has a language switch at the top.
 
 ## What it does today
-- Answers every call 24/7, several at once
+- Built to answer calls 24/7, several at once (currently in early access)
 - Detects English or Spanish automatically (no menus) and switches mid-call; understands Spanglish; tested with Mexican, Puerto Rican and Dominican Spanish
 - Takes the caller's name, number, address and reason for calling
 - Recognizes urgent calls (active leaks, flooding, no cooling or heating) and marks them as priority
@@ -19,7 +19,7 @@
 - Live call transfer, instant alerts to the on-call tech, and direct calendar booking
 
 ## Pricing
-- Founders offer (first 5 businesses): 30 days or 150 minutes free, no credit card
+- Founders offer (first 5 businesses): request a free trial of 30 days or 150 minutes from activation, whichever comes first, no credit card. Early access: subject to availability, and every setup is tested before activation
 - Then $197/month with 400 minutes included, month to month, setup included
 - Extra minutes $0.30 each; usage alerts at 75% and 90% of monthly minutes
 
