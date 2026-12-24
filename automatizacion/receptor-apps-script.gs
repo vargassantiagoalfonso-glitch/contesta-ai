@@ -34,6 +34,7 @@ const DB = {
   registro:   '43b9060eec8b819e8bddd54a7fd3307b',
   movimientos:'43b9060eec8b81348732d06d739d44bc',
   metricas:   '43b9060eec8b81dc99b5d3b88b4524bc',
+  aliados:    '4409060eec8b81c39c80f2c8a3eb9461',
 };
 const P = PropertiesService.getScriptProperties();
 const prop = (k, d) => P.getProperty(k) || d;
@@ -391,7 +392,11 @@ function metricasSemanales() {
   const leads = notionQuery(DB.prospectos, { timestamp: 'created_time', created_time: { on_or_after: semana } })
     .filter(r => selName(r, 'Fuente') === 'Inbound' && (r.properties['Estado'].status || {}).name !== 'Descartado').length;
   const r2 = x => Math.round(x * 100) / 100;
-  const f = embudo_(notionQuery(DB.prospectos, undefined));
+  const todos = notionQuery(DB.prospectos, undefined);
+  const f = embudo_(todos), c = porCanal_(todos, now);
+  let aliados;
+  try { aliados = resumenAliados_(notionQuery(DB.aliados, undefined)); }
+  catch (e) { aliados = 'Sin acceso a la base Aliados: ' + String(e.message || e).slice(0, 120); }
   notionCreate(DB.metricas, {
     'Semana': title('Semana del ' + Utilities.formatDate(now, 'America/Chicago', 'yyyy-MM-dd')), 'Fecha': date(now),
     'Ingresos mes': { number: r2(sum(enMes, 'Ingreso')) }, 'Gastos mes': { number: r2(sum(enMes, 'Gasto')) },
@@ -405,6 +410,8 @@ function metricasSemanales() {
     'Respuestas': { number: f.respuestas }, 'Respuestas positivas': { number: f.positivas }, 'No interesa': { number: f.noInteresa },
     'Demos': { number: f.demos }, 'Pilotos': { number: f.pilotos }, 'Pagos': { number: f.pagos },
     'Coste prospección': { number: r2(f.coste) }, 'Por variante': text(f.variantes),
+    'Por canal': text(c.acumulado), 'Últimos 7 días': text(c.d7), 'Últimos 14 días': text(c.d14),
+    'Aliados': text(aliados), 'Bajas clientes': { number: c.bajas },
     'Notas': text('Costo de voz estimado a $' + prop('COSTO_MIN', '0.13') + '/min (incluye llamadas de prueba del demo). Leads sin los marcados Descartado (pruebas). ' +
       'Embudo acumulado desde el CRM: contactado = confirmado en Enviados; programado no cuenta como enviado; contactados/respuestas/positivas sin leads Inbound; demos/pilotos/pagos de todas las fuentes.'),
   });
@@ -441,6 +448,59 @@ function embudo_(rows) {
   salientes.filter(contactado).forEach(r => { const v = varn(r) || 'sin variante'; vs[v] = vs[v] || [0, 0]; vs[v][0]++; if (positiva(r)) vs[v][1]++; });
   out.variantes = Object.keys(vs).sort().map(v => v + ': ' + vs[v][0] + ' contactados, ' + vs[v][1] + ' positivas').join(' | ') || 'Sin envíos confirmados';
   return out;
+}
+
+/* Sprint de 3 canales (desde 24 dic): mismo CRM, partido por Canal.
+ * Canal vacío se deduce: Fuente Inbound → Autoservicio/inbound; el resto → Correo frío.
+ * Acumulado: verificados (filas vivas), positivas, demos, pruebas, pagos, MRR (pagando sin baja), coste.
+ * Ventanas de 7 y 14 días: altas (created_time) y fechas de cada etapa que caen en la ventana. */
+const CANALES = ['Intención activa', 'Aliado', 'Autoservicio/inbound', 'Correo frío'];
+function canalDe_(r) {
+  const c = ((r.properties['Canal'] || {}).select || {}).name;
+  if (c) return c;
+  return ((r.properties['Fuente'] || {}).select || {}).name === 'Inbound' ? 'Autoservicio/inbound' : 'Correo frío';
+}
+function porCanal_(rows, now) {
+  const ORDEN = ['Nuevo', 'Programado', 'Contactado', 'Respondió', 'Demo', 'Piloto', 'Pagando'];
+  const est = r => ((r.properties['Estado'] || {}).status || {}).name;
+  const conv = r => ((r.properties['Conversión'] || {}).select || {}).name;
+  const fecha = (r, k) => ((r.properties[k] || {}).date || {}).start || '';
+  const nivel = r => ORDEN.indexOf(est(r));
+  const baja = r => !!fecha(r, 'Fecha baja cliente');
+  const vivos = rows.filter(r => est(r) !== 'Descartado' || baja(r));
+  // Etapas acumuladas: quien pagó también cuenta como prueba, demo y respuesta positiva.
+  const pago = r => conv(r) === 'Pago' || est(r) === 'Pagando' || !!fecha(r, 'Fecha pago');
+  const prueba = r => pago(r) || conv(r) === 'Piloto' || nivel(r) >= 5 || !!fecha(r, 'Fecha prueba');
+  const demo = r => prueba(r) || (r.properties['Demo'] || {}).checkbox || nivel(r) >= 4 || !!fecha(r, 'Fecha demo');
+  const positiva = r => demo(r) || conv(r) === 'Respuesta positiva' || !!fecha(r, 'Fecha respuesta positiva');
+  const num = (r, k) => ((r.properties[k] || {}).number) || 0;
+  const r2 = x => Math.round(x * 100) / 100;
+  const acc = CANALES.map(ch => {
+    const g = vivos.filter(r => canalDe_(r) === ch);
+    if (!g.length) return null;
+    const mrr = g.filter(r => pago(r) && !baja(r)).reduce((s, r) => s + num(r, 'MRR USD'), 0);
+    return ch + ': ' + g.length + ' verificados, ' + g.filter(positiva).length + ' positivas, ' + g.filter(demo).length + ' demos, ' +
+      g.filter(prueba).length + ' pruebas, ' + g.filter(pago).length + ' pagos, MRR $' + r2(mrr) + ', coste $' + r2(g.reduce((s, r) => s + num(r, 'Coste USD'), 0));
+  }).filter(Boolean).join(' | ') || 'Sin prospectos';
+  const ventana = dias => {
+    const desde = new Date(now - dias * 864e5).toISOString().slice(0, 10);
+    const en = v => v && v.slice(0, 10) >= desde;
+    return CANALES.map(ch => {
+      const g = vivos.filter(r => canalDe_(r) === ch);
+      const n = [g.filter(r => en(r.created_time)).length, g.filter(r => en(fecha(r, 'Fecha respuesta positiva'))).length,
+        g.filter(r => en(fecha(r, 'Fecha demo'))).length, g.filter(r => en(fecha(r, 'Fecha prueba'))).length, g.filter(r => en(fecha(r, 'Fecha pago'))).length];
+      return n.some(Boolean) ? ch + ': ' + n[0] + ' nuevos, ' + n[1] + ' positivas, ' + n[2] + ' demos, ' + n[3] + ' pruebas, ' + n[4] + ' pagos' : null;
+    }).filter(Boolean).join(' | ') || 'Sin actividad';
+  };
+  return { acumulado: acc, d7: ventana(7), d14: ventana(14), bajas: rows.filter(baja).length };
+}
+function resumenAliados_(rows) {
+  const est = r => ((r.properties['Estado'] || {}).status || {}).name || 'Investigado';
+  const cuenta = {};
+  rows.forEach(r => { cuenta[est(r)] = (cuenta[est(r)] || 0) + 1; });
+  const ref = rows.reduce((s, r) => s + (((r.properties['Clientes referidos'] || {}).number) || 0), 0);
+  const orden = ['Investigado', 'Contactado', 'Respondió', 'Interesado', 'Acuerdo', 'Descartado'];
+  return rows.length ? orden.filter(k => cuenta[k]).map(k => k + ' ' + cuenta[k]).join(', ') + '; clientes referidos ' + ref : 'Sin aliados registrados';
 }
 
 /* ---------- Configuración inicial (ejecutar una vez desde el editor) ----------

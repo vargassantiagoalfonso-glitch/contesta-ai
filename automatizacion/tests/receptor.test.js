@@ -142,6 +142,39 @@ test('Métricas: embudo de ventas (programado no es enviado, etapas acumuladas, 
   assert.strictEqual(v, 'A horario: 1 contactados, 0 positivas | B bilingüe: 3 contactados, 2 positivas');
 });
 
+test('Métricas: embudo por canal, ventanas de 7 y 14 días, aliados y bajas', () => {
+  const h = make({ CLIENTS: '{}' }, { now: T });
+  const P = h.db[h.api.DB.prospectos] = [], t0 = Date.parse(T), d = n => new Date(t0 - n * 864e5).toISOString();
+  const row = (estado, extra, creado) => P.push({ id: 'c' + P.length, created_time: creado || d(1), properties: Object.assign({
+    Estado: { status: { name: estado } }, Fuente: { select: { name: 'Web' } } }, extra || {}) });
+  const sel = v => ({ select: { name: v } }), dt = v => ({ date: { start: v.slice(0, 10) } });
+  row('Contactado', {}, d(30));                                             // correo frío deducido, antiguo
+  row('Nuevo', { Fuente: sel('Inbound') }, d(3));                           // autoservicio deducido
+  row('Respondió', { Canal: sel('Intención activa'), 'Conversión': sel('Respuesta positiva'), 'Fecha respuesta positiva': dt(d(2)) }, d(10));
+  row('Pagando', { Canal: sel('Aliado'), 'Aliado que lo trajo': { rich_text: [] }, 'MRR USD': { number: 197 }, 'Fecha pago': dt(d(12)), 'Fecha prueba': dt(d(40)), 'Coste USD': { number: 21.5 } }, d(45));
+  row('Descartado', { Canal: sel('Aliado'), 'Fecha pago': dt(d(60)), 'Fecha baja cliente': dt(d(5)), 'MRR USD': { number: 197 } }, d(70));
+  row('Descartado', { Canal: sel('Intención activa') }, d(1));             // prueba: no cuenta
+  h.db[h.api.DB.aliados] = [{ id: 'a1', properties: { Estado: { status: { name: 'Investigado' } } } },
+    { id: 'a2', properties: { Estado: { status: { name: 'Acuerdo' } }, 'Clientes referidos': { number: 1 } } }];
+  h.api.metricasSemanales();
+  const m = h.db[h.api.DB.metricas][0].properties, t = k => m[k].rich_text[0].text.content;
+  assert.strictEqual(t('Por canal'), 'Intención activa: 1 verificados, 1 positivas, 0 demos, 0 pruebas, 0 pagos, MRR $0, coste $0 | ' +
+    'Aliado: 2 verificados, 2 positivas, 2 demos, 2 pruebas, 2 pagos, MRR $197, coste $21.5 | ' +
+    'Autoservicio/inbound: 1 verificados, 0 positivas, 0 demos, 0 pruebas, 0 pagos, MRR $0, coste $0 | ' +
+    'Correo frío: 1 verificados, 0 positivas, 0 demos, 0 pruebas, 0 pagos, MRR $0, coste $0');
+  assert.strictEqual(t('Últimos 7 días'), 'Intención activa: 0 nuevos, 1 positivas, 0 demos, 0 pruebas, 0 pagos | Autoservicio/inbound: 1 nuevos, 0 positivas, 0 demos, 0 pruebas, 0 pagos');
+  assert.strictEqual(t('Últimos 14 días'), 'Intención activa: 1 nuevos, 1 positivas, 0 demos, 0 pruebas, 0 pagos | Aliado: 0 nuevos, 0 positivas, 0 demos, 0 pruebas, 1 pagos | Autoservicio/inbound: 1 nuevos, 0 positivas, 0 demos, 0 pruebas, 0 pagos');
+  assert.strictEqual(t('Aliados'), 'Investigado 1, Acuerdo 1; clientes referidos 1');
+  assert.strictEqual(m['Bajas clientes'].number, 1);
+});
+test('Métricas: si la base Aliados no es accesible, la fila se escribe igual', () => {
+  const h = make({ CLIENTS: '{}' }, { now: T });
+  const orig = h.api.DB.aliados; h.api.DB.aliados = 'no-existe';
+  h.api.metricasSemanales(); h.api.DB.aliados = orig;
+  const m = h.db[h.api.DB.metricas][0].properties;
+  assert.ok(m['Aliados'].rich_text[0].text.content.length > 0);
+});
+
 test('Pago: la comisión real se anota aunque la factura no traiga charge (API nueva de Stripe)', () => {
   const h = make({ CLIENTS: '{}' }, { now: T, stripeGet: path => {
     if (path.startsWith('invoice_payments?invoice=in_1')) return { data: [{ payment: { type: 'payment_intent', payment_intent: 'pi_1' } }] };
