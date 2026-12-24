@@ -112,11 +112,19 @@ test('help: exceptions always reach a person', () => {
 });
 
 test('source and CRM fields', () => {
-  assert.equal(F.source('?src=partner:acme-seo').channel, 'Aliados'); assert.equal(F.source('?src=intent:reddit').channel, 'Intención activa');
+  assert.equal(F.source('?src=partner:acme-seo').channel, 'Aliado'); assert.equal(F.source('?src=intent:reddit').channel, 'Intención activa');
   assert.equal(F.source('').channel, 'Autoservicio/inbound'); assert.equal(F.source('?src=<script>').name, 'script');
   const day = n => 'd' + n, s = active({ search: '?src=partner:acme' });
-  assert.deepEqual(F.crm(s, day), { 'Canal': 'Aliados', 'Fecha respuesta positiva': 'd0', 'Fecha demo': null, 'Fecha prueba': 'd0', 'Fecha pago': 'd30', 'MRR USD': 197, 'Fecha baja cliente': null });
+  assert.deepEqual(F.crm(s, day), { 'Canal': 'Aliado', 'Fuente': null, 'Aliado que lo trajo': 'acme', 'Estado': 'Pagando', 'Conversión': 'Pago', 'Fecha respuesta positiva': 'd0', 'Fecha demo': null, 'Fecha prueba': 'd0', 'Fecha pago': 'd30', 'MRR USD': 197, 'Fecha baja cliente': null });
   assert.equal(F.crm(submitted(), day)['MRR USD'], 0);
+  const row = st => { const c = F.crm(st, day); return [c.Fuente, c.Estado, c['Conversión']] };
+  assert.deepEqual(row(F.start('es')), ['Inbound', 'Nuevo', null]);
+  assert.deepEqual(row(submitted()), ['Inbound', 'Respondió', 'Respuesta positiva']);
+  assert.deepEqual(row(F.step(submitted(), 'demo')), ['Inbound', 'Demo', 'Respuesta positiva']);
+  assert.deepEqual(row(trial()), ['Inbound', 'Piloto', 'Piloto']);
+  assert.deepEqual(row(run(trial(), ['days', 40])), ['Inbound', 'Piloto', 'Piloto']);
+  assert.deepEqual(row(run(trial(), ['cancel'])), ['Inbound', 'Descartado', 'No interesa']);
+  assert.deepEqual(row(run(active(), ['cancel'], ['days', 40])), ['Inbound', 'Descartado', 'Pago']);
 });
 
 /* The real code prepared for form v5, in its own simulated Google + Notion. Skipped if that branch is not fetched. */

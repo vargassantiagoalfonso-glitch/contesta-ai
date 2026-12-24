@@ -65,7 +65,7 @@ function checkLead(l, only) {
 
 /* ---------- 4. where people come from ---------- */
 /* ?src=partner:name, ?src=intent:site, ?src=directory:name. Anything else is self-serve/inbound. */
-const CHANNELS = { intent: 'Intención activa', partner: 'Aliados', directory: 'Autoservicio/inbound', inbound: 'Autoservicio/inbound' };
+const CHANNELS = { intent: 'Intención activa', partner: 'Aliado', directory: 'Autoservicio/inbound', inbound: 'Autoservicio/inbound' };
 function source(search) {
   const raw = (new URLSearchParams(search || '').get('src') || '').toLowerCase().replace(/[^a-z0-9:_-]/g, '').slice(0, 60);
   const [kind, name] = raw.split(':');
@@ -207,8 +207,12 @@ function formPayload(s, path) {
 }
 /* Same names as the Notion "Prospectos" base. `date` turns a day of the lifecycle into a real date. */
 function crm(s, date) {
-  const d = k => (s.dates[k] ? date(s.dates[k] - 1) : null);
-  return { 'Canal': s.source.channel, 'Fecha respuesta positiva': d('positive'), 'Fecha demo': d('demo'), 'Fecha prueba': d('trial'), 'Fecha pago': d('paid'),
+  const d = k => (s.dates[k] ? date(s.dates[k] - 1) : null), src = s.source;
+  const status = CLOSED.includes(s.stage) && s.stage !== 'paused' && s.stage !== 'waitlist' ? 'Descartado' : s.stage === 'active' ? 'Pagando'
+    : s.dates.trial ? 'Piloto' : s.dates.positive ? (s.dates.demo ? 'Demo' : 'Respondió') : 'Nuevo';
+  const result = s.dates.paid ? 'Pago' : s.stage === 'cancelled' ? 'No interesa' : s.dates.trial ? 'Piloto' : s.dates.positive ? 'Respuesta positiva' : null;
+  return { 'Canal': src.channel, 'Fuente': src.channel === CHANNELS.inbound ? 'Inbound' : null, 'Aliado que lo trajo': src.kind === 'partner' ? src.name || null : null,
+    'Estado': status, 'Conversión': result, 'Fecha respuesta positiva': d('positive'), 'Fecha demo': d('demo'), 'Fecha prueba': d('trial'), 'Fecha pago': d('paid'),
     'MRR USD': s.stage === 'active' ? OFFER.price : 0, 'Fecha baja cliente': s.dates.paid ? d('left') : null };
 }
 
