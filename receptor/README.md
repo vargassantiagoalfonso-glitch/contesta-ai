@@ -94,7 +94,11 @@ demostración, el daño son avisos y filas falsas en nuestra cuenta. Con un clie
 llegarían a él y contarían en su consumo. `receptor/test/llamadas-falsas.test.js` lo reproduce en local y comprueba que
 el receptor lo rechaza.
 
-**Ningún cliente entra en `CLIENTS` hasta que todo esto se cumpla:**
+**Camino elegido el 25 de diciembre de 2026: confirmar cada llamada con la API de Retell**, sin desplegar este Worker. Pasos,
+prueba y vuelta atrás: `automatizacion/publicacion-v6/README.md`. Ningún cliente entra en `CLIENTS` hasta que esa versión esté
+publicada, haya confirmado una llamada real y `validarClientes()` responda `OK`.
+
+La lista siguiente es la alternativa con este receptor:
 
 1. Receptor de producción desplegado, con autorización, y sus secretos puestos por una persona.
 2. Webhook del agente de Retell apuntando a `https://…/retell`, con autorización.

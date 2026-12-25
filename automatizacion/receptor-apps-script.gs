@@ -50,14 +50,13 @@ function doPost(e) {
   // El formulario es público (una clave quedaría visible en el HTML): formulario.gs valida, limita y descarta duplicados.
   if (src === 'form') {
     try { return out(recibirFormulario_(body)); } catch (err) { log_('Problema', 'Automatización', 'Error en el formulario', sinDatos_(err)); return out({ ok: false, error: 'proceso' }); }
-  } else if ((e.parameter.k || '') !== prop('WEBHOOK_KEY', '__unset__')) {
-    // Retell firma en cabeceras (Apps Script no las ve). Sin clave solo se aceptan llamadas de agentes nuestros.
-    const ag = body && body.call && body.call.agent_id;
-    const ok = src === 'retell' && ag && (knownAgents_().indexOf(ag) >= 0);
-    if (!ok) return out({ ok: false }, 401);
   }
+  // Retell firma en cabeceras y Apps Script no las ve: llamadas.gs confirma cada llamada con la API de Retell.
+  if (src === 'retell') {
+    try { return out(recibirLlamada_(body)); } catch (err) { log_('Problema', 'Automatización', 'Error en receptor (retell)', sinDatos_(err)); return out({ ok: false, error: 'proceso' }); }
+  }
+  if ((e.parameter.k || '') !== prop('WEBHOOK_KEY', '__unset__')) return out({ ok: false }, 401);
   try {
-    if (src === 'retell') return out(onRetell(body));
     if (src === 'stripe') return out(onStripe(body));
     return out({ ok: false, error: 'src desconocido' });
   } catch (err) {
@@ -286,8 +285,9 @@ function validarClientes() {
     if (c.trial && !/^\d{4}-\d{2}-\d{2}$/.test(c.trial_start || '')) problemas.push(n + ': prueba sin trial_start (AAAA-MM-DD)');
     if (!c.trial && !(c.period_day >= 1 && c.period_day <= 28)) problemas.push(n + ': period_day 1-28 = día de renovación en Stripe');
   });
-  // Con la entrada directa abierta, quien conozca un agent_id puede inventar llamadas a nombre de ese cliente.
-  if (Object.keys(clients).length && prop('ENTRADA_DIRECTA', 'form,retell,stripe').split(',').indexOf('retell') >= 0) problemas.push('NO ACTIVAR: las llamadas aún entran sin firma. Pasar Retell al receptor verificado y quitar "retell" de ENTRADA_DIRECTA (receptor/README.md)');
+  // Sin confirmar cada llamada (llamadas.gs) o sin firma (receptor verificado), quien conozca un agent_id puede inventar llamadas de ese cliente.
+  const directa = prop('ENTRADA_DIRECTA', 'form,retell,stripe').split(',').indexOf('retell') >= 0;
+  if (Object.keys(clients).length && directa && !(prop('RETELL_KEY') && prop('LLAMADAS_CONFIRMADAS'))) problemas.push('NO ACTIVAR: la versión publicada aún no ha confirmado ninguna llamada real con Retell (automatizacion/publicacion-v6/README.md)');
   Logger.log(problemas.length ? problemas.join('\n') : 'OK: ' + Object.keys(clients).length + ' cliente(s) listos');
   return problemas;
 }

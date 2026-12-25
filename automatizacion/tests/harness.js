@@ -2,8 +2,8 @@
 // Notion (bases en memoria) y Stripe. No toca producción ni envía nada real.
 const fs = require('fs'), vm = require('vm'), path = require('path'), crypto = require('crypto');
 // CODIGO=publicacion-v5/Codigo.gs prueba el código preparado para publicar en lugar del actual.
-const SRC = [process.env.CODIGO || 'receptor-apps-script.gs', 'puente.gs', 'formulario.gs'].map(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n');
-const API = ['doPost', 'onRetell', 'onStripe', 'onLead', 'checkUsage_', 'revisarPruebas', 'validarClientes', 'metricasSemanales', 'informeSemanal', 'vigilarReceptor', 'registrarPago_', 'sinDatos_', 'DB'];
+const SRC = [process.env.CODIGO || 'receptor-apps-script.gs', 'puente.gs', 'formulario.gs', 'llamadas.gs'].map(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n');
+const API = ['doPost', 'onRetell', 'onStripe', 'onLead', 'checkUsage_', 'revisarPruebas', 'validarClientes', 'metricasSemanales', 'informeSemanal', 'vigilarReceptor', 'registrarPago_', 'sinDatos_', 'recibirLlamada_', 'DB'];
 
 function make(props = {}, opts = {}) {
   const store = Object.assign({ OPS_EMAIL: 'ops@contesta.test', NOTION_TOKEN: 'x', STRIPE_KEY: 'sk_test_x', COSTO_MIN: '0.13' }, props);

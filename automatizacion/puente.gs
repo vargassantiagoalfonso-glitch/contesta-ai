@@ -76,7 +76,7 @@ function iguales_(a, b) {
   return d === 0;
 }
 
-/** Cada hora: reintenta prospectos pendientes, borra marcas viejas y avisa a OPS_EMAIL (una vez al día por problema) si el receptor no está sano. */
+/** Cada hora: reintenta prospectos pendientes, recupera llamadas de Retell sin registrar, borra marcas viejas y avisa a OPS_EMAIL (una vez al día por problema) si el receptor no está sano. */
 function vigilarReceptor() {
   const todas = P.getProperties(), ahora = Date.now();
   Object.keys(todas).forEach(k => {
@@ -84,6 +84,7 @@ function vigilarReceptor() {
   });
   const problemas = [], quedan = reintentarLeads_();
   if (quedan) problemas.push(['leads', quedan + ' prospecto(s) de la web guardados pero sin entregar a Notion o al correo. Se reintenta cada hora.']);
+  try { recuperarLlamadas_().forEach(x => problemas.push(x)); } catch (err) { problemas.push(['llamadas', 'No se pudieron revisar las llamadas: ' + sinDatos_(err)]); }
   const url = prop('RECEPTOR_URL', '');
   if (url) try {
     const r = UrlFetchApp.fetch(url.replace(/\/$/, '') + '/estado', { headers: { Authorization: 'Bearer ' + prop('RECEPTOR_ADMIN', '') }, muteHttpExceptions: true });

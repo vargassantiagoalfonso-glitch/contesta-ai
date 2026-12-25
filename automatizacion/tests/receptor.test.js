@@ -99,8 +99,10 @@ test('Alta: validarClientes detecta destino interno, email compartido, overage s
    'Z: la clave debe ser el agent_id', 'Z: lang debe ser', 'Z: overage=true exige stripe_customer'].forEach(x => assert.ok(p.includes(x), 'falta: ' + x));
   const ok = make({ CLIENTS: clients(), ENTRADA_DIRECTA: 'form,stripe' }); assert.strictEqual(ok.api.validarClientes().length, 0);
 });
-test('Alta: ningún cliente se puede activar mientras las llamadas entren sin firma', () => {
+test('Alta: ningún cliente se puede activar mientras se puedan inventar llamadas', () => {
   assert.match(make({ CLIENTS: clients() }).api.validarClientes().join('|'), /^NO ACTIVAR[^|]*$/);
+  assert.match(make({ CLIENTS: clients(), RETELL_KEY: 'k' }).api.validarClientes().join('|'), /^NO ACTIVAR/, 'tener la clave no basta: hace falta una llamada real confirmada');
+  assert.strictEqual(make({ CLIENTS: clients(), RETELL_KEY: 'k', LLAMADAS_CONFIRMADAS: T }).api.validarClientes().length, 0);
   assert.strictEqual(make({ CLIENTS: '{}' }).api.validarClientes().length, 0);
 });
 test('Informe semanal: cada dueño recibe solo sus llamadas', () => {
@@ -239,6 +241,88 @@ test('Formulario: si falla Notion o el correo, se guarda y se reintenta sin repe
 test('Errores: el registro no guarda correos, teléfonos ni claves', () => {
   const h = make(); const s = h.api.sinDatos_('Notion 400: ana@ficticia.test (210) 555-0100 ntn_abc123');
   assert.ok(!/ana@|555|abc123/.test(s), s);
+});
+
+/* ---------- Llamadas confirmadas con Retell (llamadas.gs). Retell simulado: solo conoce las llamadas de "reales". ---------- */
+function conRetell(props = {}, opts = {}) {
+  const reales = {}, pedidos = [], est = { codigo: 200, notion: true };
+  const h = make(Object.assign({ CLIENTS: clients(), RETELL_KEY: 'key_buena' }, props), Object.assign({ now: T, fetch: (u, o) => {
+    if (u.startsWith('https://api.notion.com/') && !est.notion) return { code: 500, body: '{}' };
+    if (!u.startsWith('https://api.retellai.com/')) return null;
+    pedidos.push(u);
+    if (est.caido) throw new Error('Address unavailable');
+    if (est.codigo !== 200) return { code: est.codigo, body: '{}' };
+    if (o.headers.Authorization !== 'Bearer key_buena') return { code: 401, body: '{}' };
+    if (u.endsWith('/v3/list-calls')) {
+      const f = JSON.parse(o.payload).filter_criteria, [desde, hasta] = f.start_timestamp.value, ag = f.agent.map(x => x.agent_id);
+      return { code: 200, body: JSON.stringify({ has_more: false, items: Object.values(reales).filter(c => ag.includes(c.agent_id) && c.start_timestamp >= desde && c.start_timestamp <= hasta) }) };
+    }
+    const c = reales[decodeURIComponent(u.split('/get-call/')[1])];
+    return c ? { code: 200, body: JSON.stringify(c) } : { code: 422, body: '{"status":"error","message":"Cannot find requested asset under given api key."}' };
+  } }, opts));
+  const nueva = (agente, extra = {}) => { const c = retellCall(agente, 2, {}, T); c.call.call_id = 'call_real_' + Object.keys(reales).length; Object.assign(c.call, extra); reales[c.call.call_id] = c.call; return c; };
+  const post = (b, k) => JSON.parse(h.api.doPost({ parameter: Object.assign({ src: 'retell' }, k ? { k } : {}), postData: { contents: JSON.stringify(b) } }).s);
+  return Object.assign(h, { reales, pedidos, est, nueva, post, filas: () => h.db[h.api.DB.llamadas] || [] });
+}
+const falsa = (n, agente = A) => { const c = retellCall(agente, 2, {}, T); c.call.call_id = 'call_falsa_' + n; return c; };
+
+test('Llamadas: una real llega una vez al dueño y a Notion, aunque Retell repita el aviso 20 veces', () => {
+  const h = conRetell(), c = h.nueva(A);
+  for (let i = 0; i < 20; i++) assert.strictEqual(h.post(c).ok, true);
+  assert.strictEqual(h.mails.length, 1); assert.strictEqual(h.mails[0].to, 'dueno@techosuno.test'); assert.strictEqual(h.filas().length, 1);
+  assert.strictEqual(h.pedidos.length, 1); assert.ok(h.store.LLAMADAS_CONFIRMADAS);
+});
+test('Llamadas: 30 inventadas con un agent_id real se rechazan todas, sin correo ni fila', () => {
+  const h = conRetell({ WEBHOOK_KEY: 'clave' });
+  for (let i = 0; i < 30; i++) assert.strictEqual(h.post(falsa(i), i % 2 ? 'clave' : '').error, 'desconocida');
+  assert.strictEqual(h.mails.length, 0); assert.strictEqual(h.filas().length, 0); assert.ok(!h.store.LLAMADAS_CONFIRMADAS);
+});
+test('Llamadas: del aviso solo se usa el identificador; los datos cambiados no entran', () => {
+  const h = conRetell(), c = JSON.parse(JSON.stringify(h.nueva(A)));
+  c.call.agent_id = B; c.call.from_number = '+19005550100'; c.call.duration_ms = 9e6; c.call.call_analysis.custom_analysis_data.caller_name = 'Atacante';
+  assert.strictEqual(h.post(c).ok, true);
+  assert.deepStrictEqual(h.mails.map(m => m.to), ['dueno@techosuno.test']); assert.ok(!/Atacante|900555/.test(JSON.stringify([h.mails, h.filas()])));
+  assert.strictEqual(h.filas()[0].properties['Minutos'].number, 2);
+});
+test('Llamadas: una real de un agente que no es nuestro no entra', () => {
+  const h = conRetell(), c = JSON.parse(JSON.stringify(h.nueva('agent_ajeno')));
+  assert.strictEqual(h.post(c).ok, false); c.call.agent_id = A; assert.strictEqual(h.post(c).error, 'desconocida'); assert.strictEqual(h.mails.length, 0);
+});
+test('Llamadas: avisos raros o identificadores manipulados no llegan a consultar a Retell', () => {
+  const h = conRetell();
+  for (const b of [null, [], {}, { event: 'call_started', call: falsa(1).call }, { event: 'call_analyzed' }, ...['', 'corto', '../../list-agents', 'a'.repeat(101), 7, { x: 1 }].map(id => { const c = falsa(1); c.call.call_id = id; return c; })]) h.post(b);
+  assert.strictEqual(h.pedidos.length, 0); assert.strictEqual(h.mails.length, 0); assert.strictEqual(h.filas().length, 0);
+});
+test('Llamadas: sin clave o con una que no vale no entra ninguna, se avisa una vez y se recuperan al corregirla', () => {
+  for (const mala of ['', 'key_mala']) {
+    const h = conRetell({ RETELL_KEY: mala }), c = h.nueva(A);
+    for (let i = 0; i < 3; i++) assert.strictEqual(h.post(c).error, 'clave');
+    assert.deepStrictEqual(h.mails.map(m => m.to), ['ops@contesta.test']); assert.strictEqual(h.filas().length, 0);
+    h.store.RETELL_KEY = 'key_buena'; h.api.vigilarReceptor();
+    assert.strictEqual(h.filas().length, 1); assert.strictEqual(h.mails.filter(m => m.to === 'dueno@techosuno.test').length, 1);
+  }
+});
+test('Llamadas: si Retell o Notion fallan, vigilarReceptor la recupera sin repetir el correo', () => {
+  for (const romper of [e => { e.codigo = 500; }, e => { e.caido = true; }, e => { e.notion = false; }]) {
+    const h = conRetell(), c = h.nueva(A); romper(h.est);
+    assert.strictEqual(h.post(c).ok, false); assert.strictEqual(h.filas().length, 0);
+    Object.assign(h.est, { codigo: 200, caido: false, notion: true });
+    h.api.vigilarReceptor(); h.api.vigilarReceptor(); h.post(c);
+    assert.strictEqual(h.filas().length, 1); assert.strictEqual(h.mails.filter(m => m.to === 'dueno@techosuno.test').length, 1);
+  }
+});
+test('Llamadas: una avalancha no agota las consultas y la llamada real de esa hora se recupera', () => {
+  const h = conRetell();
+  for (let i = 0; i < 1000; i++) h.post(falsa(i));
+  assert.ok(h.pedidos.length <= 300);
+  assert.strictEqual(h.post(h.nueva(A)).error, 'rate');
+  h.api.vigilarReceptor();
+  assert.strictEqual(h.filas().length, 1); assert.ok(h.mails.some(m => m.to === 'ops@contesta.test' && /no reconoce/.test(m.body)));
+});
+test('Llamadas: la respuesta y el registro de errores no exponen datos ni la clave', () => {
+  const h = conRetell(), c = h.nueva(A); h.est.notion = false;
+  const r = JSON.stringify(h.post(c)); assert.strictEqual(r, '{"ok":false,"error":"proceso"}');
+  assert.ok(!/key_buena|5550100/.test(JSON.stringify(h.mails.filter(m => m.to === 'ops@contesta.test'))));
 });
 
 results.forEach(r => console.log(r[0] + '  ' + r[1]));

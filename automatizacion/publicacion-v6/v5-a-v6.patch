@@ -1,0 +1,31 @@
+--- Codigo.gs
++++ Codigo.gs
+@@ -43,14 +43,13 @@
+   // El formulario es público (una clave quedaría visible en el HTML): formulario.gs valida, limita y descarta duplicados.
+   if (src === 'form') {
+     try { return out(recibirFormulario_(body)); } catch (err) { log_('Problema', 'Automatización', 'Error en el formulario', sinDatos_(err)); return out({ ok: false, error: 'proceso' }); }
+-  } else if ((e.parameter.k || '') !== prop('WEBHOOK_KEY', '__unset__')) {
+-    // Retell firma en cabeceras (Apps Script no las ve). Sin clave solo se aceptan llamadas de agentes nuestros.
+-    const ag = body && body.call && body.call.agent_id;
+-    const ok = src === 'retell' && ag && (knownAgents_().indexOf(ag) >= 0);
+-    if (!ok) return out({ ok: false }, 401);
+   }
++  // Retell firma en cabeceras y Apps Script no las ve: llamadas.gs confirma cada llamada con la API de Retell.
++  if (src === 'retell') {
++    try { return out(recibirLlamada_(body)); } catch (err) { log_('Problema', 'Automatización', 'Error en receptor (retell)', sinDatos_(err)); return out({ ok: false, error: 'proceso' }); }
++  }
++  if ((e.parameter.k || '') !== prop('WEBHOOK_KEY', '__unset__')) return out({ ok: false }, 401);
+   try {
+-    if (src === 'retell') return out(onRetell(body));
+     if (src === 'stripe') return out(onStripe(body));
+     return out({ ok: false, error: 'src desconocido' });
+   } catch (err) {
+@@ -96,7 +95,7 @@
+        '', 'Summary: ' + (d.summary || '-')];
+   if (d.message) lines.splice(5, 0, (es ? 'Mensaje: ' : 'Message: ') + d.message);
+   if (d.wants_human) lines.splice(5, 0, es ? '⚠️ Pidió hablar con una persona' : '⚠️ Asked to talk to a person');
+-  if (!d.spam) MailApp.sendEmail(cli.owner_email, subj, lines.join('\n'));
++  if (!d.spam) unaVez_('aviso:' + c.call_id, () => MailApp.sendEmail(cli.owner_email, subj, lines.join('\n')));
+ 
+   notionCreate(DB.llamadas, {
+     'Resumen': title(resumen), 'Call ID': text(c.call_id), 'Agent ID': text(c.agent_id), 'Cliente': text(cli.name),

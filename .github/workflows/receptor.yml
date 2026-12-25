@@ -27,10 +27,15 @@ jobs:
       - run: npm ci
       - name: Lógica de negocio del Apps Script
         run: node ../automatizacion/tests/receptor.test.js
-      - name: Versión 5 preparada (solo cambia el formulario)
+      - name: Versión 5 publicada (solo cambia el formulario)
         run: |
           ../automatizacion/publicacion-v5/comprobar.sh
           CODIGO=publicacion-v5/Codigo.gs SOLO=Formulario node ../automatizacion/tests/receptor.test.js
+      - name: Versión 6 preparada (solo cambian las llamadas)
+        run: |
+          ../automatizacion/publicacion-v6/comprobar.sh
+          CODIGO=publicacion-v6/Codigo.gs SOLO=Llamadas node ../automatizacion/tests/receptor.test.js
+          CODIGO=publicacion-v6/Codigo.gs SOLO=Formulario node ../automatizacion/tests/receptor.test.js
       - name: Receptor de punta a punta
         run: npm test
       - name: Entorno aislado

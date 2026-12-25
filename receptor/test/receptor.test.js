@@ -222,9 +222,10 @@ prueba('Puente: con la entrada directa cerrada, la URL pública antigua ya no ac
   assert.equal(b.google.mails.length, 0);
 });
 prueba('Vuelta atrás: con la entrada directa abierta, Retell y el formulario siguen como hoy', async b => {
-  for (const src of ['retell', 'form']) assert.equal(JSON.parse(b.google.api.doPost({ parameter: { src }, postData: { contents: src === 'form' ? JSON.stringify(contacto()) : llamada() } }).s).ok, true);
+  b.api = u => (u.startsWith('https://api.retellai.com/v2/get-call/') ? { code: 200, body: JSON.stringify(JSON.parse(llamada({ id: 'call_prueba_1' })).call) } : null);
+  for (const src of ['retell', 'form']) assert.equal(JSON.parse(b.google.api.doPost({ parameter: { src }, postData: { contents: src === 'form' ? JSON.stringify(contacto()) : llamada({ id: 'call_prueba_1' }) } }).s).ok, true);
   assert.equal(b.google.mails.length, 2);
-}, { props: { ENTRADA_DIRECTA: 'form,retell,stripe', CLIENTS: JSON.stringify(CLIENTES) } });
+}, { props: { ENTRADA_DIRECTA: 'form,retell,stripe', CLIENTS: JSON.stringify(CLIENTES), RETELL_KEY: 'key_prueba' } });
 prueba('Puente: sin secreto configurado no se acepta ningún sobre', async b => {
   assert.equal(JSON.parse(b.google.api.doPost({ parameter: {}, postData: { contents: JSON.stringify(sobre()) } }).s).error, 'sin_configurar');
 }, { props: { PUENTE_SECRETO: '' } });
