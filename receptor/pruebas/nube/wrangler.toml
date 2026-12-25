@@ -1,0 +1,33 @@
+# Entorno de pruebas aislado. Usa el código real de ../../src sin cambios y sustituye a Google por un puente simulado.
+# No comparte nombre, base de datos ni secretos con producción. Lo usa ../nube.mjs; no se despliega.
+name = "contesta-ai-sandbox-receptor"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+
+[vars]
+STRIPE_LIVEMODE = "false"
+FORM_ORIGINS = "https://contesta-ai.pages.dev"
+
+[[durable_objects.bindings]]
+name = "BANDEJA"
+class_name = "Bandeja"
+
+[[durable_objects.bindings]]
+name = "PUENTE_SIMULADO"
+class_name = "PuenteSimulado"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Bandeja", "PuenteSimulado"]
+
+[[ratelimits]]
+name = "LIMITE_FORM"
+namespace_id = "4301"
+simple = { limit = 5, period = 60 }
+
+[[ratelimits]]
+name = "LIMITE_RECHAZOS"
+namespace_id = "4302"
+simple = { limit = 10, period = 60 }
