@@ -116,7 +116,7 @@ el receptor lo rechaza.
 ## Vuelta atrás
 
 - **Un origen:** volver a ponerlo en `ENTRADA_DIRECTA` y restaurar su URL anterior. Lo que quedó en la bandeja se entrega igual.
-- **El Apps Script:** Gestionar implementaciones > versión 4, la que está publicada hoy.
+- **El Apps Script:** Gestionar implementaciones > versión 5, la que está publicada hoy (solo formulario). La 4 es la anterior.
 - **El Worker:** Deployments > versión anterior > Rollback.
 
 ## Límites conocidos

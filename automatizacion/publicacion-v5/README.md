@@ -1,7 +1,12 @@
 # Versión 5 del Apps Script: solo el formulario
 
-**Estado: preparada, no publicada.** Requiere la autorización expresa del titular. No incluye el receptor verificado
-(`receptor/`), que se autoriza aparte.
+**Estado: publicada el 25 de diciembre de 2026 a las 9:59 (hora central)**, con la autorización expresa del titular y en la
+misma dirección. No incluye el receptor verificado (`receptor/`), que se autoriza aparte: las llamadas de Retell siguen
+entrando sin firma y no se puede activar ningún cliente.
+
+Resultado de la prueba en producción, con datos inventados: 5 de 5. Llegaron 1 correo y 1 fila en Notion por el envío
+correcto, ninguno por los rechazados y ninguno más por el repetido. La fila quedó en Descartado, el código de trabajo se
+restauró en el editor con sus huellas comprobadas y `vigilarReceptor` está activo cada hora.
 
 - `Codigo.gs` = la versión 4 publicada (commit `492d961`) con un único cambio, `v4-a-v5.patch`: el formulario pasa a
   `formulario.gs`. Las llamadas de Retell, Stripe y el consumo quedan idénticos; `comprobar.sh` lo demuestra.
