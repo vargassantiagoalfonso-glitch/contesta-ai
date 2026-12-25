@@ -88,15 +88,14 @@ Cada paso se puede deshacer sin tocar los demás.
 
 ## Impedir llamadas falsas antes de activar clientes
 
-Hoy `/exec?src=retell` acepta cualquier llamada que lleve un `agent_id` conocido, y ese identificador no es secreto. Con
-él, cualquiera puede inventar llamadas o repetir una cambiando su `call_id`. Mientras solo exista el agente de
-demostración, el daño son avisos y filas falsas en nuestra cuenta. Con un cliente dado de alta, los avisos falsos le
-llegarían a él y contarían en su consumo. `receptor/test/llamadas-falsas.test.js` lo reproduce en local y comprueba que
+Hasta la versión 5, `/exec?src=retell` aceptaba cualquier llamada que llevara un `agent_id` conocido, y ese identificador no
+es secreto: cualquiera podía inventar llamadas o repetir una cambiando su `call_id`. Con un cliente dado de alta, los avisos
+falsos le habrían llegado a él y habrían contado en su consumo. `receptor/test/llamadas-falsas.test.js` lo reproduce en local y comprueba que
 el receptor lo rechaza.
 
 **Camino elegido el 25 de diciembre de 2026: confirmar cada llamada con la API de Retell**, sin desplegar este Worker. Pasos,
-prueba y vuelta atrás: `automatizacion/publicacion-v6/README.md`. Ningún cliente entra en `CLIENTS` hasta que esa versión esté
-publicada, haya confirmado una llamada real y `validarClientes()` responda `OK`.
+prueba y vuelta atrás: `automatizacion/publicacion-v6/README.md`. Está publicada desde ese día: 6 de 6 llamadas inventadas
+rechazadas y una real confirmada. Al dar de alta un cliente, `validarClientes()` debe responder `OK` antes de activarlo.
 
 La lista siguiente es la alternativa con este receptor:
 
@@ -120,7 +119,8 @@ La lista siguiente es la alternativa con este receptor:
 ## Vuelta atrás
 
 - **Un origen:** volver a ponerlo en `ENTRADA_DIRECTA` y restaurar su URL anterior. Lo que quedó en la bandeja se entrega igual.
-- **El Apps Script:** Gestionar implementaciones > versión 5, la que está publicada hoy (solo formulario). La 4 es la anterior.
+- **El Apps Script:** Gestionar implementaciones > versión 6, la publicada hoy. La 5 es la anterior, pero acepta llamadas falsas: no
+  volver a ella con clientes activos.
 - **El Worker:** Deployments > versión anterior > Rollback.
 
 ## Límites conocidos

@@ -1,7 +1,7 @@
 # Versión 6 del Apps Script: llamadas confirmadas con Retell
 
-**Estado: preparada.** Autorizada por el titular el 25 de diciembre de 2026 (opción "Confirmar cada llamada con Retell").
-Falta que una persona pegue la clave.
+**Estado: publicada el 25 de diciembre de 2026 a las 10:14 (hora central)**, en la misma dirección y con la autorización
+expresa del titular (opción "Confirmar cada llamada con Retell").
 
 El aviso que llega a `/exec?src=retell` ya no se cree. De él solo se usa el `call_id`; los datos se piden a la API de Retell
 (`GET /v2/get-call`) con nuestra clave. Si Retell no conoce la llamada, o no es de un agente nuestro, no hay correo ni fila.
@@ -45,6 +45,18 @@ Notion o Google no pierde ninguna. También avisa si la clave no vale o si hay 5
 | 3 | Aviso con el `call_id` de una llamada real ya registrada y datos cambiados | No añade fila ni correo |
 | 4 | Una llamada de prueba real en Retell | 1 fila y 1 correo |
 | 5 | Formulario de la web | Sigue funcionando |
+
+**Resultado del 25 de diciembre, 10:15 a 10:17: pasa.**
+
+- 1 y 2: 6 de 6 llamadas inventadas, `desconocida`; ni fila ni correo.
+- 3: una llamada ya registrada, con los datos cambiados: `duplicado`; su fila sigue igual.
+- 4: el aviso de una llamada real del 18 de diciembre que nunca se había registrado, con nombre, teléfono y minutos falsos:
+  1 fila y 1 correo, con los datos verdaderos de Retell. Repetida 4 veces, 3 de ellas a la vez: nada nuevo.
+- 5: formulario con datos inventados: 1 fila y 1 correo; sin consentimiento, rechazado; repetido, duplicado.
+- Ejecuciones: 15 de 15 completadas, sin errores. `vigilarReceptor` a mano: completada, sin duplicar las 25 llamadas de los
+  últimos 3 días.
+- Sin gastar crédito, el aviso de la prueba 4 se envió a mano. Falta ver uno enviado por Retell con una llamada nueva; el
+  webhook no se ha tocado y, si fallara, `vigilarReceptor` la recogería en menos de una hora.
 
 **Volver atrás (no-go):** entra una falsa, no entra la real, o hay ejecuciones con error.
 
